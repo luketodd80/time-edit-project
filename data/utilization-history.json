@@ -8760,21 +8760,21 @@
     {
       "day": "2026-11-25",
       "shopId": "columbus",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "derek-roby",
           "name": "Derek Roby",
           "clockedHours": 6.19,
           "soHours": 6.05,
-          "addedMinutes": 0
+          "addedMinutes": 6
         },
         {
           "id": "griffin-davis",
           "name": "Griffin Davis",
           "clockedHours": 9.23,
           "soHours": 9.14,
-          "addedMinutes": 0
+          "addedMinutes": 6
         },
         {
           "id": "stephen-hill",

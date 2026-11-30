@@ -297,8 +297,8 @@ describe("submit lock", () => {
     assert.equal(findingCanBeDecided([], findingId), true);
 
     const failed = edit("failed", "Clock out overlaps the next punch");
-    assert.equal(reviewApplyText(failed), "Fullbay apply failed. Clock out overlaps the next punch");
-    assert.equal(reviewApplyText(edit("failed", null)), "Fullbay apply failed.");
+    assert.equal(reviewApplyText(failed), "Needs your call. Fullbay shows: Clock out overlaps the next punch");
+    assert.equal(reviewApplyText(edit("failed", null)), "Needs your call.");
     assert.equal(findingCanBeDecided([{ ...applied, edits: [failed] }], findingId), true);
 
     const failedBatch = batch("mobile", [tuesday], "failed-batch");

@@ -24,6 +24,12 @@ export async function POST(request: Request) {
   }
   const parsed = parseQueueRequest(body);
   if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
+  if (parsed.value.edits.some((edit) => edit.managerDecision)) {
+    return NextResponse.json(
+      { ok: false, error: "Send a manager decision to /api/fullbay-edits/manager-decision." },
+      { status: 400 },
+    );
+  }
   const leftovers = await readMoveTimeLeftovers();
   const leftoversOpen = leftovers.length > 0;
   const queued = withoutStaleMoveTimeEdits(await readQueue(), leftoversOpen);

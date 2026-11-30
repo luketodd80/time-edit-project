@@ -256,6 +256,7 @@ function StatusGrid({
         <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
           <Legend swatch="bg-green-100 border-green-300" label="Signed off" />
           <Legend swatch="bg-amber-100 border-amber-300" label="Submitted, not finished" />
+          <Legend swatch="bg-red-600 border-red-700" label="Needs your call" />
           <Legend swatch="bg-red-100 border-red-300" label="Due or past due, nothing submitted" />
           <Legend swatch="bg-zinc-100 border-zinc-200" label="No data or closed" />
         </div>
@@ -294,6 +295,11 @@ function StatusGrid({
                       >
                         <div className="font-semibold">{cell.title}</div>
                         <div className="text-[11px] opacity-80">{cell.detail}</div>
+                        {cell.needsCall > 0 ? (
+                          <span className="mt-1 inline-block rounded-full bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold tracking-normal text-white normal-case">
+                            Needs your call
+                          </span>
+                        ) : null}
                       </button>
                     </td>
                   );
@@ -522,7 +528,9 @@ function Drawer({ cell, shopName, manager, onClose }: { cell: AdminCell; shopNam
           {cell.tone === "green" && cell.submitCount === 0 && cell.suggestions > 0 ? (
             <Note>Marked done without a submit, so no suggestion was sent to Fullbay.</Note>
           ) : null}
-          {cell.signedOffAt && cell.failed > 0 ? <Note>Signed off with a failed line still on the queue.</Note> : null}
+          {cell.needsCall > 0 ? (
+            <Note>Needs your call. Fullbay could not apply a line as written, so this day is not signed off.</Note>
+          ) : null}
           <h3 className="text-sm font-medium">Lines</h3>
           {cell.lines.length === 0 ? <p className="text-sm text-muted-foreground">No lines.</p> : null}
           {cell.lines.map((line) => (
@@ -572,7 +580,7 @@ function LineStatus({ status, decision }: { status: string | null; decision: str
   if (status === "applied") return <Pill tone="applied">applied</Pill>;
   if (status === "already_done") return <Pill tone="applied">already done</Pill>;
   if (status === "not_a_gap") return <Pill tone="none">not a gap</Pill>;
-  if (status === "failed") return <Pill tone="failed">failed</Pill>;
+  if (status === "failed") return <Pill tone="failed">Needs your call</Pill>;
   if (status === "pending") return <Pill tone="pending">pending</Pill>;
   if (decision === "Rejected") return <Pill tone="rejected">rejected</Pill>;
   return <Pill tone="none">{decision.toLowerCase()}</Pill>;

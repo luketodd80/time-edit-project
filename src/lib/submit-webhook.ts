@@ -1,4 +1,4 @@
-import type { FullbayEditBatch } from "@/lib/fullbay-edit-queue";
+import type { FullbayEditBatch, ManagerCall } from "@/lib/fullbay-edit-queue";
 import { shopName } from "@/lib/review";
 import type { ShopFilter } from "@/lib/types";
 
@@ -24,6 +24,9 @@ export interface SubmitWebhookEdit {
   nonProChange?: FullbayEditBatch["edits"][number]["nonProChange"];
   /** Forgotten clock-out: a clock-out correction and an SO Out edit, with type, tech, SO, and old/new times. */
   corrections?: FullbayEditBatch["edits"][number]["corrections"];
+  /** Set when this pending line is a branch manager's call after a Fullbay failure. */
+  managerDecision?: true;
+  managerCall?: ManagerCall;
 }
 
 export interface SubmitWebhookPayload {
@@ -83,6 +86,7 @@ export function submitWebhookPayload(batch: FullbayEditBatch): SubmitWebhookPayl
       ...(edit.nonPro ? { nonPro: edit.nonPro } : {}),
       ...(edit.nonProChange ? { nonProChange: edit.nonProChange } : {}),
       ...(edit.corrections ? { corrections: edit.corrections } : {}),
+      ...(edit.managerDecision && edit.managerCall ? { managerDecision: true, managerCall: edit.managerCall } : {}),
     })),
   };
 }

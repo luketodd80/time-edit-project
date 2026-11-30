@@ -20,6 +20,7 @@ export function DayBar({
   signoffs,
   decisions,
   signoffError,
+  needsCall,
   applyBlocks,
   onRevealLine,
   onShop,
@@ -33,6 +34,7 @@ export function DayBar({
   signoffs: Record<string, Signoff>;
   decisions: Record<string, Decision>;
   signoffError: string | null;
+  needsCall?: (day: string) => boolean;
   applyBlocks?: (day: string, shopId: ShopId) => SignoffLineBlock[];
   onRevealLine: (findingId: string) => void;
   onShop: (shopId: ShopFilter) => void;
@@ -89,26 +91,31 @@ export function DayBar({
           {windowDays.map((day) => {
             const selected = days.includes(day);
             const chip = dayChipState(day, shops, signoffs, dueDays);
-            const tone =
-              chip.tone === "done"
+            const call = needsCall?.(day) ?? false;
+            const tone = call
+              ? "border-red-700 bg-red-50 text-red-950"
+              : chip.tone === "done"
                 ? "border-green-700 bg-green-50 text-green-950"
                 : chip.tone === "due"
                   ? "border-amber-600 bg-amber-50 text-amber-950"
                   : "border-border bg-background";
-            const status = chip.tone === "done" && chip.doneAt ? `Done ${formatTimestamp(chip.doneAt)}` : chip.tone === "due" ? "Due" : "Open";
+            const status = call ? "Needs your call" : chip.tone === "done" && chip.doneAt ? `Done ${formatTimestamp(chip.doneAt)}` : chip.tone === "due" ? "Due" : "Open";
             const doneLabel = chip.note ? `${status}. ${chip.note}` : status;
             return (
               <li key={day}>
                 <button
                   type="button"
                   aria-pressed={selected}
-                  aria-label={chip.tone === "done" ? `${formatDay(day)}, ${doneLabel}. Opens summary.` : `${formatDay(day)}, ${status}.`}
-                  onClick={() => (chip.tone === "done" ? onOpenSummary(day) : onSelectDay(day))}
+                  aria-label={call ? `${formatDay(day)}, Needs your call.` : chip.tone === "done" ? `${formatDay(day)}, ${doneLabel}. Opens summary.` : `${formatDay(day)}, ${status}.`}
+                  onClick={() => (call || chip.tone !== "done" ? onSelectDay(day) : onOpenSummary(day))}
                   className={`flex min-w-36 flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left ${tone} ${selected ? "ring-2 ring-foreground" : ""}`}
                 >
                   <span className="font-medium">{formatDayShort(day)}</span>
                   <span className="text-xs">{status}</span>
-                  {chip.note ? <span className="text-xs">{chip.note}</span> : null}
+                  {call ? (
+                    <span className="rounded-full bg-red-700 px-1.5 py-0.5 text-[10px] font-semibold text-white">Needs your call</span>
+                  ) : null}
+                  {chip.note && !call ? <span className="text-xs">{chip.note}</span> : null}
                 </button>
               </li>
             );
@@ -173,7 +180,7 @@ export function DayBar({
       <section className="flex flex-col gap-3">
         <h2 className="text-base font-medium">Sign-off</h2>
         <p className="text-sm text-muted-foreground">
-          Check that you approve the utilization numbers, then mark the day done. Accepted edits for that shop and day must be confirmed applied in Fullbay first. Rejected edits do not block sign-off. A line that failed in Fullbay can be rejected from Review, which leaves Fullbay as it is and clears this block. The day cannot be marked done without the utilization check. When every finding has a decision and every accepted edit is applied, already done, or rejected after a Fullbay failure, or the submit rejected every finding, the day is marked done on its own. A signed-off day stays locked: its decisions cannot be changed and it cannot be submitted again.
+          Check that you approve the utilization numbers, then mark the day done. Accepted edits for that shop and day must be confirmed applied in Fullbay first. Rejected edits do not block sign-off. A line Fullbay could not apply shows as Needs your call until a manager extends a clock-out, moves a punch, writes an instruction, or rejects it. Reject leaves Fullbay as it is and clears this block. The day cannot be marked done without the utilization check. When every finding has a decision and every accepted edit is applied, already done, or rejected after a Fullbay failure, or the submit rejected every finding, the day is marked done on its own. A signed-off day stays locked: its decisions cannot be changed and it cannot be submitted again.
         </p>
         {signoffError ? (
           <p role="alert" className="text-sm text-destructive">

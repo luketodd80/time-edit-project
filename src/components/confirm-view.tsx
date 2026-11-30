@@ -2,7 +2,7 @@
 
 import { OrderStatusBadge } from "@/components/order-status";
 import { formatDayShort, formatTimestamp } from "@/lib/dates";
-import { alreadyDoneText, batchForSubmission, notAGapText, rejectedAfterFailureText, type FullbayEditBatch, type FullbayQueueEdit } from "@/lib/fullbay-edit-queue";
+import { alreadyDoneText, batchForSubmission, managerCallSummary, notAGapText, rejectedAfterFailureText, reviewApplyText, type FullbayEditBatch, type FullbayQueueEdit } from "@/lib/fullbay-edit-queue";
 import { shopName } from "@/lib/review";
 import type { PlannedEdit, SkippedOrder, Submission } from "@/lib/types";
 import { correctionSummary } from "@/lib/forgot-clock-out";
@@ -148,8 +148,11 @@ function EditList({
 
 function applyStatusText(edit: FullbayQueueEdit | undefined): string {
   if (!edit) return "Not queued.";
+  if (edit.status === "pending" && edit.managerDecision && edit.managerCall) {
+    return `Pending Fullbay apply. ${managerCallSummary(edit.managerCall)}`;
+  }
   if (edit.status === "pending") return "Pending Fullbay apply.";
-  if (edit.status === "failed") return edit.applyNote ? `Fullbay apply failed. ${edit.applyNote}` : "Fullbay apply failed.";
+  if (edit.status === "failed") return reviewApplyText(edit);
   if (edit.status === "rejected") return rejectedAfterFailureText(edit);
   if (edit.status === "not_a_gap") return notAGapText(edit);
   if (edit.status === "already_done") return alreadyDoneText(edit);
