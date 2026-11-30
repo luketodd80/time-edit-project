@@ -5,6 +5,27 @@ import { formatClock } from "@/lib/time";
 
 export type FullbayApplyStatus = "pending" | "applied" | "failed" | "already_done" | "not_a_gap" | "rejected" | "superseded";
 
+/**
+ * What a branch manager sends after Fullbay cannot apply a line as written.
+ * `extend_prev_out` moves the previous service order's Out.
+ * `trim_attendance_move_next_in` deletes or trims a Non-Pro, Shop Meeting, or attendance punch and moves the next Clock In.
+ * `move_nonpro_to_so` puts that punch on a chosen service order.
+ * `custom` is a free-text instruction.
+ */
+export type ManagerCallType = "extend_prev_out" | "trim_attendance_move_next_in" | "move_nonpro_to_so" | "custom";
+
+export interface ManagerCall {
+  type: ManagerCallType;
+  /** HH:MM. The new Out, or the next job's new Clock In. */
+  time?: string;
+  /** `delete` removes the attendance punch. `trim` shortens it. */
+  attendance?: "delete" | "trim";
+  /** Service order that receives a Non-Pro punch. */
+  orderId?: string;
+  /** Free-text instruction. */
+  text?: string;
+}
+
 /** One accepted or overridden clock edit waiting for a Fullbay Time Stamp apply. */
 export interface FullbayQueueEdit {
   findingId: string;
@@ -48,6 +69,20 @@ export interface FullbayQueueEdit {
    * Older queue rows omit this.
    */
   corrections?: ClockCorrection[];
+  /**
+   * True when a branch manager sent this line after Fullbay could not apply the original edit.
+   * Older rows omit it.
+   */
+  managerDecision?: boolean;
+  /**
+   * The call that manager made. Present when `managerDecision` is true.
+   * Older rows omit it.
+   */
+  managerCall?: ManagerCall;
+  /**
+   * When this line was confirmed failed. Older failed rows omit it.
+   */
+  failedAt?: string | null;
 }
 
 /** A finding the manager accepted, overrode, or rejected. Undecided findings are omitted. */
@@ -339,6 +374,11 @@ function storedEditFields(
     edit.failureRejectedAt = rejectedAt.value;
     edit.failureRejectedBy = typeof raw.failureRejectedBy === "string" ? raw.failureRejectedBy : null;
   }
+  if ("failedAt" in raw) {
+    const failedAt = optionalTimestamp(raw.failedAt, "failedAt");
+    if (!failedAt.ok) return failedAt;
+    edit.failedAt = failedAt.value;
+  }
   return { ok: true, value: edit };
 }
 
@@ -435,6 +475,8 @@ function parseQueueEdit(item: unknown): { ok: true; value: FullbayQueueEdit } | 
   if (!nonProChange.ok) return nonProChange;
   const corrections = parseCorrections(edit.corrections);
   if (!corrections.ok) return corrections;
+  const manager = parseManagerFields(edit);
+  if (!manager.ok) return manager;
   return {
     ok: true,
     value: {
@@ -455,8 +497,62 @@ function parseQueueEdit(item: unknown): { ok: true; value: FullbayQueueEdit } | 
       ...(nonPro.value ? { nonPro: nonPro.value } : {}),
       ...(nonProChange.value ? { nonProChange: nonProChange.value } : {}),
       ...(corrections.value ? { corrections: corrections.value } : {}),
+      ...manager.value,
     },
   };
+}
+
+const MANAGER_CALL_TYPES = new Set<ManagerCallType>(["extend_prev_out", "trim_attendance_move_next_in", "move_nonpro_to_so", "custom"]);
+
+/** Optional. A normal submit omits both. A manager resubmission sets the flag and the call. */
+function parseManagerFields(
+  edit: Record<string, unknown>,
+): { ok: true; value: { managerDecision?: true; managerCall?: ManagerCall } } | { ok: false; error: string } {
+  if (edit.managerDecision == null || edit.managerDecision === false) {
+    if (edit.managerCall != null) return { ok: false, error: "managerCall requires managerDecision: true." };
+    return { ok: true, value: {} };
+  }
+  if (edit.managerDecision !== true) return { ok: false, error: "managerDecision must be true." };
+  const call = parseManagerCall(edit.managerCall);
+  if (!call.ok) return call;
+  return { ok: true, value: { managerDecision: true, managerCall: call.value } };
+}
+
+function parseManagerCall(value: unknown): { ok: true; value: ManagerCall } | { ok: false; error: string } {
+  if (!value || typeof value !== "object") return { ok: false, error: "managerCall must be an object." };
+  const call = value as Record<string, unknown>;
+  if (typeof call.type !== "string" || !MANAGER_CALL_TYPES.has(call.type as ManagerCallType)) {
+    return { ok: false, error: "managerCall.type must be extend_prev_out, trim_attendance_move_next_in, move_nonpro_to_so, or custom." };
+  }
+  const type = call.type as ManagerCallType;
+  if (type === "custom") {
+    if (typeof call.text !== "string" || call.text.trim().length === 0) return { ok: false, error: "managerCall.text is required." };
+    if (call.text.trim().length > 2000) return { ok: false, error: "managerCall.text must be 2000 characters or fewer." };
+    return { ok: true, value: { type, text: call.text.trim() } };
+  }
+  if (type === "move_nonpro_to_so") {
+    const orderId = requiredText(call.orderId, "managerCall.orderId");
+    if (!orderId.ok) return orderId;
+    return { ok: true, value: { type, orderId: orderId.value } };
+  }
+  if (typeof call.time !== "string" || !CLOCK.test(call.time)) return { ok: false, error: "managerCall.time must be HH:MM." };
+  if (type === "extend_prev_out") return { ok: true, value: { type, time: call.time } };
+  if (call.attendance !== "delete" && call.attendance !== "trim") {
+    return { ok: false, error: "managerCall.attendance must be delete or trim." };
+  }
+  return { ok: true, value: { type, time: call.time, attendance: call.attendance } };
+}
+
+/** One sentence the review and the operator can read for a manager resubmission. */
+export function managerCallSummary(call: ManagerCall): string {
+  if (call.type === "extend_prev_out") return `Extend the previous Out to ${formatClock(call.time ?? "")}.`;
+  if (call.type === "trim_attendance_move_next_in") {
+    const verb = call.attendance === "delete" ? "Delete" : "Trim";
+    return `${verb} the attendance punch and move the next Clock In to ${formatClock(call.time ?? "")}.`;
+  }
+  if (call.type === "move_nonpro_to_so") return `Move the Non-Pro punch onto ${call.orderId ?? ""}.`;
+  const text = call.text?.trim() ?? "";
+  return text.length > 0 ? text : "Custom instruction.";
 }
 
 const CORRECTION_TYPES = new Set(["clock_out", "so_out"]);
@@ -652,9 +748,14 @@ export function signoffLineLabel(edit: Pick<FullbayQueueEdit, "techName" | "orde
   return `${edit.techName} ${edit.orderId} (${edit.status})`;
 }
 
-/** Pending and failed lines that block this shop day, in queue order. */
+/** Pending and failed lines that block this shop day, in queue order. A failed line still blocks after a later batch omits it. */
 export function signoffLineBlocks(batches: FullbayEditBatch[], day: string, shopId: ShopId): SignoffLineBlock[] {
-  return unappliedEditsForShopDay(batches, day, shopId).map((edit) => ({
+  const listed = unappliedEditsForShopDay(batches, day, shopId);
+  const seen = new Set(listed.map((edit) => edit.findingId));
+  const stillFailed = [...latestEditsForShopDay(batches, day, shopId).values()].filter(
+    (edit) => edit.status === "failed" && !seen.has(edit.findingId),
+  );
+  return [...listed, ...stillFailed].map((edit) => ({
     findingId: edit.findingId,
     day: edit.day,
     shopId: edit.shopId,
@@ -698,13 +799,16 @@ export function applyConfirmations(
         if (!result || edit.status === "superseded") return edit;
         const note = typeof result.applyNote === "string" && result.applyNote.trim().length > 0 ? result.applyNote.trim() : null;
         const resolved = editIsResolved(result.status);
+        const rest: FullbayQueueEdit = { ...edit };
+        delete rest.failedAt;
         return {
-          ...edit,
+          ...rest,
           status: result.status,
           appliedAt: resolved ? now : null,
           applyNote: note,
           currentClockIn: result.status === "already_done" ? result.currentClockIn ?? null : null,
           currentClockOut: result.status === "already_done" ? result.currentClockOut ?? null : null,
+          ...(result.status === "failed" ? { failedAt: now } : {}),
         };
       }),
     },
@@ -781,11 +885,17 @@ export function supersedeStaleCodyEdit(batches: FullbayEditBatch[]): { batches: 
   return { batches: changed ? next : batches, changed };
 }
 
-/** Review copy for a queued finding. Resolved and pending rows are not open actions. A failed row keeps its note. */
+/** Review copy for a queued finding. Resolved and pending rows are not open actions. A failed row asks for a manager call. */
 export function reviewApplyText(edit: FullbayQueueEdit): string {
   if (edit.status === "superseded") return "Superseded. Decide the move-time line again.";
+  if (edit.status === "pending" && edit.managerDecision && edit.managerCall) {
+    return `Waiting on Fullbay. ${managerCallSummary(edit.managerCall)}`;
+  }
   if (edit.status === "pending") return "Waiting on Fullbay.";
-  if (edit.status === "failed") return edit.applyNote ? `Fullbay apply failed. ${edit.applyNote}` : "Fullbay apply failed.";
+  if (edit.status === "failed") {
+    const note = edit.applyNote?.trim() ?? "";
+    return note.length > 0 ? `Needs your call. Fullbay shows: ${note}` : "Needs your call.";
+  }
   if (edit.status === "rejected") return rejectedAfterFailureText(edit);
   if (edit.status === "not_a_gap") return notAGapText(edit);
   if (edit.status === "already_done") return alreadyDoneText(edit);

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { ManagerCallPanel } from "@/components/manager-call-panel";
 import { formatDay } from "@/lib/dates";
 import { FORGOT_CLOCK_OUT_LABEL, forgotTimeError } from "@/lib/forgot-clock-out";
 import { latestQueueEdit, reviewApplyText, suggestionsNeedingDecision, type FullbayEditBatch, type RecordedSignoff } from "@/lib/fullbay-edit-queue";
@@ -24,6 +25,7 @@ import {
   utilization,
   type TechOutlook,
 } from "@/lib/review";
+import type { ManagerCall } from "@/lib/fullbay-edit-queue";
 import type { DayReport, Decision, DecisionKind, Finding, NonProEditType, NonProRemainder, Technician } from "@/lib/types";
 import { appliedWindow, formatClock, formatDuration, formatPercent } from "@/lib/time";
 
@@ -38,8 +40,11 @@ export function ReviewView({
   signoffs = [],
   onDecision,
   onRejectFailure,
+  onManagerDecision,
   rejectingId,
   rejectError,
+  decidingId,
+  decisionError,
   reveal,
   highlightedFindingId,
   onRevealLine,
@@ -55,8 +60,11 @@ export function ReviewView({
   signoffs?: RecordedSignoff[];
   onDecision: (findingId: string, decision: Decision | null) => void;
   onRejectFailure: (findingId: string) => void;
+  onManagerDecision: (findingId: string, call: ManagerCall) => void;
   rejectingId: string | null;
   rejectError: { findingId: string; message: string } | null;
+  decidingId: string | null;
+  decisionError: { findingId: string; message: string } | null;
   reveal: { findingId: string; focusId: string } | null;
   highlightedFindingId: string | null;
   onRevealLine: (findingId: string) => void;
@@ -107,7 +115,7 @@ export function ReviewView({
               </p>
             ) : (
               dayReports.map((report) => (
-                <ShopDay key={report.shopId} report={report} decisions={decisions} isLocked={isLocked} batches={batches} onDecision={onDecision} onRejectFailure={onRejectFailure} rejectingId={rejectingId} rejectError={rejectError} highlightedFindingId={highlightedFindingId} />
+                <ShopDay key={report.shopId} report={report} decisions={decisions} isLocked={isLocked} batches={batches} onDecision={onDecision} onRejectFailure={onRejectFailure} onManagerDecision={onManagerDecision} rejectingId={rejectingId} rejectError={rejectError} decidingId={decidingId} decisionError={decisionError} highlightedFindingId={highlightedFindingId} />
               ))
             )}
           </section>
@@ -163,8 +171,11 @@ function ShopDay({
   batches,
   onDecision,
   onRejectFailure,
+  onManagerDecision,
   rejectingId,
   rejectError,
+  decidingId,
+  decisionError,
   highlightedFindingId,
 }: {
   report: DayReport;
@@ -173,8 +184,11 @@ function ShopDay({
   batches: FullbayEditBatch[];
   onDecision: (findingId: string, decision: Decision | null) => void;
   onRejectFailure: (findingId: string) => void;
+  onManagerDecision: (findingId: string, call: ManagerCall) => void;
   rejectingId: string | null;
   rejectError: { findingId: string; message: string } | null;
+  decidingId: string | null;
+  decisionError: { findingId: string; message: string } | null;
   highlightedFindingId: string | null;
 }) {
   const active = techsWithFindings(report);
@@ -183,11 +197,15 @@ function ShopDay({
     return ratio != null && ratio >= 0.98;
   });
   const otherOrders = ordersWithoutEdit(report);
+  const needsCall = report.findings.some((finding) => latestQueueEdit(batches, finding.id)?.status === "failed");
 
   return (
     <div className="flex flex-col gap-8">
       <div>
         <p className="text-sm font-medium text-muted-foreground">{shopName(report.shopId)} shop — missed time and suggested edits</p>
+        {needsCall ? (
+          <p className="mt-2 w-fit rounded-full bg-red-700 px-2 py-0.5 text-xs font-semibold text-white">Needs your call</p>
+        ) : null}
         <p className="mt-1 max-w-3xl text-sm leading-6 text-muted-foreground">
           Only time inside a clocked window counts. Off-the-clock stretches are in the table so the day reads straight through, and they are not gaps. Times are Eastern. Yellow is missed time. Orange is billable work with no service order.
         </p>
@@ -197,7 +215,7 @@ function ShopDay({
       </div>
 
       {active.map((tech) => (
-        <TechDay key={tech.id} report={report} tech={tech} decisions={decisions} locked={isLocked(report.day, report.shopId)} batches={batches} onDecision={onDecision} onRejectFailure={onRejectFailure} rejectingId={rejectingId} rejectError={rejectError} highlightedFindingId={highlightedFindingId} />
+        <TechDay key={tech.id} report={report} tech={tech} decisions={decisions} locked={isLocked(report.day, report.shopId)} batches={batches} onDecision={onDecision} onRejectFailure={onRejectFailure} onManagerDecision={onManagerDecision} rejectingId={rejectingId} rejectError={rejectError} decidingId={decidingId} decisionError={decisionError} highlightedFindingId={highlightedFindingId} />
       ))}
 
       {quiet.length > 0 ? (
@@ -239,8 +257,11 @@ function TechDay({
   batches,
   onDecision,
   onRejectFailure,
+  onManagerDecision,
   rejectingId,
   rejectError,
+  decidingId,
+  decisionError,
   highlightedFindingId,
 }: {
   report: DayReport;
@@ -250,8 +271,11 @@ function TechDay({
   batches: FullbayEditBatch[];
   onDecision: (findingId: string, decision: Decision | null) => void;
   onRejectFailure: (findingId: string) => void;
+  onManagerDecision: (findingId: string, call: ManagerCall) => void;
   rejectingId: string | null;
   rejectError: { findingId: string; message: string } | null;
+  decidingId: string | null;
+  decisionError: { findingId: string; message: string } | null;
   highlightedFindingId: string | null;
 }) {
   const outlook = techOutlook(report, tech, decisions);
@@ -297,8 +321,11 @@ function TechDay({
                 queued={latestQueueEdit(batches, finding.id)}
                 onDecision={onDecision}
                 onRejectFailure={onRejectFailure}
+                onManagerDecision={onManagerDecision}
                 rejecting={rejectingId === finding.id}
                 rejectError={rejectError?.findingId === finding.id ? rejectError.message : null}
+                deciding={decidingId === finding.id}
+                decisionError={decisionError?.findingId === finding.id ? decisionError.message : null}
                 highlighted={highlightedFindingId === finding.id}
               />
             ))}
@@ -388,8 +415,11 @@ function DayRows({
   queued,
   onDecision,
   onRejectFailure,
+  onManagerDecision,
   rejecting,
   rejectError,
+  deciding,
+  decisionError,
   highlighted,
 }: {
   report: DayReport;
@@ -400,8 +430,11 @@ function DayRows({
   queued: ReturnType<typeof latestQueueEdit>;
   onDecision: (findingId: string, decision: Decision | null) => void;
   onRejectFailure: (findingId: string) => void;
+  onManagerDecision: (findingId: string, call: ManagerCall) => void;
   rejecting: boolean;
   rejectError: string | null;
+  deciding: boolean;
+  decisionError: string | null;
   highlighted: boolean;
 }) {
   const recommendation = finding.recommendation;
@@ -475,9 +508,23 @@ function DayRows({
           {queued ? (
             <p className={`mt-3 ${openFailure ? "text-destructive" : queued.status === "already_done" || queued.status === "rejected" ? "font-medium text-green-950" : "font-medium"}`}>{reviewApplyText(queued)}</p>
           ) : null}
+          {openFailure && queued ? (
+            <ManagerCallPanel
+              report={report}
+              finding={finding}
+              failed={queued}
+              rejecting={rejecting}
+              rejectError={rejectError}
+              deciding={deciding}
+              decisionError={decisionError}
+              rejectButtonId={canDecide ? undefined : `${finding.id}-reject-failure`}
+              onReject={() => onRejectFailure(finding.id)}
+              onDecide={(call) => onManagerDecision(finding.id, call)}
+            />
+          ) : null}
           {openFailure ? (
             <p className="mt-2 text-muted-foreground">
-              This failure is still open on the server. Change the times and submit this line again, or choose Reject (leave Fullbay as is). That rejection is saved on the server. Until then, Mark day done stays blocked for this line.
+              This failure is still open on the server. Retry or change the times, then submit this line again, or use the choices above. Reject leaves Fullbay as it is. Until the line is resolved, Mark day done stays blocked.
             </p>
           ) : null}
           {recommendation?.optional && canDecide ? <Badge variant="outline" className="mt-2">Optional</Badge> : null}

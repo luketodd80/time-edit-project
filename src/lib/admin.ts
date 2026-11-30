@@ -63,6 +63,8 @@ export interface AdminCell {
   rejected: number | null;
   applied: number;
   failed: number;
+  /** Latest failed lines. The day stays unsigned and the grid badges it Needs your call. */
+  needsCall: number;
   pending: number;
   alreadyDone: number;
   notAGap: number;
@@ -306,6 +308,7 @@ function buildCell(
     rejected: null,
     applied: 0,
     failed: 0,
+    needsCall: 0,
     pending: 0,
     alreadyDone: 0,
     notAGap: 0,
@@ -342,18 +345,20 @@ function buildCell(
 
   const counts: Record<FullbayApplyStatus, number> = { pending: 0, applied: 0, failed: 0, already_done: 0, not_a_gap: 0, rejected: 0, superseded: 0 };
   for (const edit of latest.values()) counts[edit.status] += 1;
+  const needsCall = counts.failed;
   const rejected = hasDecided ? [...decided].filter((id) => !latest.has(id)).length : null;
   const signoff = signoffs.find((item) => item.day === day && item.shopId === shopId && item.doneAt);
   const lines = buildLines(report, required, findings, latest, hasDecided, decided, submitCounts);
 
   let tone: ShopDayTone;
-  if (signoff) tone = "green";
+  if (needsCall > 0) tone = "yellow";
+  else if (signoff) tone = "green";
   else if (touching.length > 0) tone = "yellow";
   else if (required.length === 0) tone = "none";
   else if (day <= (dueDays.at(-1) ?? addDays(today, -1))) tone = "red";
   else tone = "open";
 
-  const titleDetail = cellCopy(tone, day, dueDays, signoff, required.length, latest.size, counts.failed, touching.length > 0, lines);
+  const titleDetail = cellCopy(tone, day, dueDays, signoff, required.length, latest.size, counts.failed, touching.length > 0, lines, needsCall);
   if (lines.some((line) => line.forgotClockOut && line.excluded)) {
     titleDetail.detail = titleDetail.detail ? `${titleDetail.detail} · forgot clock-out` : "forgot clock-out";
   }
@@ -368,6 +373,7 @@ function buildCell(
     rejected,
     applied: counts.applied,
     failed: counts.failed,
+    needsCall,
     pending: counts.pending,
     alreadyDone: counts.already_done,
     notAGap: counts.not_a_gap,
@@ -390,7 +396,14 @@ function cellCopy(
   failed: number,
   submitted: boolean,
   lines: AdminLine[],
+  needsCall = 0,
 ): { title: string; detail: string } {
+  if (needsCall > 0) {
+    return {
+      title: "Needs your call",
+      detail: `${needsCall} line${needsCall === 1 ? "" : "s"} waiting on a manager`,
+    };
+  }
   if (tone === "green" && signoff) {
     let detail = signoff.note ? "auto sign-off" : submitted ? `${accepted} accepted` : "marked done, no submit";
     if (failed > 0) detail = `${detail} · ${failed} failed`;

@@ -8,9 +8,10 @@ import { ReviewView } from "@/components/review-view";
 import { SubmitConfirmDialog } from "@/components/submit-confirm-dialog";
 import { SummaryView } from "@/components/summary-view";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { editsForSubmit, findingCanBeDecided, latestQueueEdit, lineRevealFocusId, queueRequestForSubmit, shopDayLock, signoffApplyBlock, signoffLineBlocks, submitRefusal, suggestionsNeedingDecision, type FullbayEditBatch, type RecordedSignoff } from "@/lib/fullbay-edit-queue";
+import { editsForSubmit, findingCanBeDecided, latestQueueEdit, lineRevealFocusId, queueRequestForSubmit, shopDayLock, signoffApplyBlock, signoffLineBlocks, submitRefusal, suggestionsNeedingDecision, type FullbayEditBatch, type ManagerCall, type RecordedSignoff } from "@/lib/fullbay-edit-queue";
+import { shopDayNeedsCall } from "@/lib/manager-decision";
 import { applyMoveTimeLeftovers, decisionsWithoutStaleMoveTime, isReopenedMoveTimeFinding, withoutStaleMoveTimeEdits } from "@/lib/move-time";
-import { attest, buildPlan, buildSubmission, filterReports, markDone, signoffKey, submissionFingerprint, submitBlockers } from "@/lib/review";
+import { attest, buildPlan, buildSubmission, filterReports, markDone, shopsInScope, signoffKey, submissionFingerprint, submitBlockers } from "@/lib/review";
 import { updateReview, useReviewSnapshot } from "@/lib/review-store";
 import { SEED } from "@/lib/seed";
 import type { Decision, Finding, ShopFilter, ShopId, Signoff, ViewId } from "@/lib/types";
@@ -37,6 +38,8 @@ export function Dashboard() {
   const [serverSignoffs, setServerSignoffs] = useState<RecordedSignoff[] | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [rejectError, setRejectError] = useState<{ findingId: string; message: string } | null>(null);
+  const [decidingId, setDecidingId] = useState<string | null>(null);
+  const [decisionError, setDecisionError] = useState<{ findingId: string; message: string } | null>(null);
   const [reveal, setReveal] = useState<{ findingId: string; focusId: string } | null>(null);
   const [highlightedFindingId, setHighlightedFindingId] = useState<string | null>(null);
   const [moveTimeFindings, setMoveTimeFindings] = useState<Finding[]>([]);
@@ -220,6 +223,37 @@ export function Dashboard() {
     }
   }
 
+  async function sendManagerDecision(findingId: string, call: ManagerCall) {
+    setDecisionError(null);
+    setDecidingId(findingId);
+    try {
+      const response = await fetch("/api/fullbay-edits/manager-decision", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ findingId, ...call }),
+      });
+      const body = (await response.json()) as { error?: string; autoSignedOff?: RecordedSignoff[] };
+      if (!response.ok) {
+        setDecisionError({ findingId, message: body.error ?? "Could not send that decision." });
+        return;
+      }
+      if (body.autoSignedOff && body.autoSignedOff.length > 0) {
+        setServerSignoffs((current) => {
+          const list = current ?? [];
+          const additions = body.autoSignedOff!.filter(
+            (item) => !list.some((existing) => existing.day === item.day && existing.shopId === item.shopId),
+          );
+          return additions.length > 0 ? [...list, ...additions] : list;
+        });
+      }
+      await refreshQueue();
+    } catch {
+      setDecisionError({ findingId, message: "Could not send that decision." });
+    } finally {
+      setDecidingId(null);
+    }
+  }
+
   async function refreshQueue(): Promise<FullbayEditBatch[] | null> {
     const response = await fetch("/api/fullbay-edits/latest");
     if (!response.ok) return null;
@@ -397,6 +431,7 @@ export function Dashboard() {
         signoffs={state.signoffs}
         decisions={state.decisions}
         signoffError={signoffError}
+        needsCall={(day) => shopDayNeedsCall(reviewBatches, day, shopsInScope(state.shopId, SEED))}
         applyBlocks={(day, shopId) => (queueBatches ? signoffLineBlocks(queueBatches, day, shopId) : [])}
         onRevealLine={revealLine}
         onShop={setShop}
@@ -435,8 +470,11 @@ export function Dashboard() {
             signoffs={signoffRecords}
             onDecision={setDecision}
             onRejectFailure={(findingId) => void rejectFailure(findingId)}
+            onManagerDecision={(findingId, call) => void sendManagerDecision(findingId, call)}
             rejectingId={rejectingId}
             rejectError={rejectError}
+            decidingId={decidingId}
+            decisionError={decisionError}
             reveal={reveal}
             highlightedFindingId={highlightedFindingId}
             onRevealLine={revealLine}

@@ -1,7 +1,7 @@
 import { mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { liveDataPath, readStoredJson, seedDataPath } from "@/lib/durable-file";
-import { applyConfirmations, rejectFailureInQueue, submitRefusal, supersedeStaleCodyEdit, type FullbayConfirmResult, type FullbayEditBatch, type FullbayQueueRequest } from "@/lib/fullbay-edit-queue";
+import { applyConfirmations, latestQueueEdit, rejectFailureInQueue, submitRefusal, supersedeStaleCodyEdit, type FullbayConfirmResult, type FullbayEditBatch, type FullbayQueueEdit, type FullbayQueueRequest } from "@/lib/fullbay-edit-queue";
 import { withoutStaleMoveTimeEdits } from "@/lib/move-time";
 import { readMoveTimeLeftovers } from "@/lib/move-time-store";
 import { readSignoffs } from "@/lib/signoff-store";
@@ -74,6 +74,37 @@ export async function enqueueIfAllowed(
     const signoffs = await readSignoffs();
     const refusal = submitRefusal(withoutStaleMoveTimeEdits(batches, leftoversOpen), signoffs, batch);
     if (refusal) return { ok: false, error: refusal };
+    batches.push(batch);
+    await writeQueue(batches);
+    return { ok: true, batch };
+  });
+}
+
+/**
+ * Appends one pending resubmission for a line whose latest status is still failed.
+ * Does not apply the submit lock: the day was already submitted, and this is the manager's call.
+ */
+export async function enqueueManagerDecision(
+  findingId: string,
+  build: (failed: FullbayQueueEdit) => { ok: true; edit: FullbayQueueEdit } | { ok: false; error: string },
+  now: string,
+): Promise<{ ok: true; batch: FullbayEditBatch } | { ok: false; status: number; error: string }> {
+  if (Number.isNaN(Date.parse(now))) return { ok: false, status: 400, error: "now must be an ISO timestamp." };
+  return withQueueLock(async () => {
+    const batches = await readQueue();
+    const latest = latestQueueEdit(batches, findingId);
+    if (!latest) return { ok: false, status: 404, error: "That line is not in the apply queue." };
+    if (latest.status !== "failed") return { ok: false, status: 409, error: "Only a failed Fullbay line can take a manager decision." };
+    const built = build(latest);
+    if (!built.ok) return { ok: false, status: 400, error: built.error };
+    const batch: FullbayEditBatch = {
+      id: crypto.randomUUID(),
+      submittedAt: now,
+      shopId: latest.shopId,
+      days: [latest.day],
+      edits: [built.edit],
+      decided: [],
+    };
     batches.push(batch);
     await writeQueue(batches);
     return { ok: true, batch };
