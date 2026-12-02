@@ -409,7 +409,7 @@ describe("manager decision endpoint", () => {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            submittedAt: "2026-12-01T18:00:00.000Z",
+            submittedAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
             shopId: "dayton",
             days: [quietDay],
             edits: [
