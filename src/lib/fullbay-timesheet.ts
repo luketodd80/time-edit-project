@@ -52,6 +52,7 @@ import { TUESDAY_NOVEMBER_24_DETAILS_CSV } from "@/lib/tuesday-november-24-detai
 import { WEDNESDAY_NOVEMBER_25_DETAILS_CSV } from "@/lib/wednesday-november-25-details-csv";
 import { MONDAY_NOVEMBER_30_DETAILS_CSV } from "@/lib/monday-november-30-details-csv";
 import { TUESDAY_DECEMBER_1_DETAILS_CSV } from "@/lib/tuesday-december-1-details-csv";
+import { WEDNESDAY_DECEMBER_2_DETAILS_CSV } from "@/lib/wednesday-december-2-details-csv";
 
 /**
  * Shop foremen. They are left out of time-gap review and utilization entirely.
@@ -1324,7 +1325,7 @@ export function timesheetToDayReports(file: FullbayTimesheetFile): DayReport[] {
   return reports;
 }
 
-/** October 2 through December 1 use the Details List download (Clock In Comment). Sundays October 18, October 25, November 1, November 8, November 15, November 22, and November 29 are closed. */
+/** October 2 through December 2 use the Details List download (Clock In Comment). Sundays October 18, October 25, November 1, November 8, November 15, November 22, and November 29 are closed. */
 export const OCTOBER_2_REPORTS = timesheetToDayReports(parseDetailsListCsv(FRIDAY_DETAILS_CSV, "2026-10-02"));
 export const OCTOBER_3_REPORTS = timesheetToDayReports(parseDetailsListCsv(SATURDAY_DETAILS_CSV, "2026-10-03"));
 export const OCTOBER_5_REPORTS = timesheetToDayReports(parseDetailsListCsv(MONDAY_DETAILS_CSV, "2026-10-05"));
@@ -1374,3 +1375,4 @@ export const NOVEMBER_24_REPORTS = timesheetToDayReports(parseDetailsListCsv(TUE
 export const NOVEMBER_25_REPORTS = timesheetToDayReports(parseDetailsListCsv(WEDNESDAY_NOVEMBER_25_DETAILS_CSV, "2026-11-25"));
 export const NOVEMBER_30_REPORTS = timesheetToDayReports(parseDetailsListCsv(MONDAY_NOVEMBER_30_DETAILS_CSV, "2026-11-30"));
 export const DECEMBER_1_REPORTS = timesheetToDayReports(parseDetailsListCsv(TUESDAY_DECEMBER_1_DETAILS_CSV, "2026-12-01"));
+export const DECEMBER_2_REPORTS = timesheetToDayReports(parseDetailsListCsv(WEDNESDAY_DECEMBER_2_DETAILS_CSV, "2026-12-02"));
