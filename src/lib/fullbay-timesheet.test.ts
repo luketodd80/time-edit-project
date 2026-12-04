@@ -188,12 +188,18 @@ function names(shopId: string): string[] {
 
 describe("foreman filter", () => {
   it("matches the named foremen case-insensitively and ignores extra whitespace", () => {
-    assert.deepEqual([...FOREMEN], ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal"]);
+    assert.deepEqual([...FOREMEN], ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Jimmy Shinkle (Full User)"]);
     assert.equal(isForeman("  kevin   neal "), true);
     assert.equal(isForeman("THOMAS FLORA"), true);
     assert.equal(isForeman("Isaac  Stockslager"), true);
     assert.equal(isForeman("james benedict"), true);
+    assert.equal(isForeman("Jimmy Shinkle"), true);
+    assert.equal(isForeman("  jimmy   shinkle "), true);
+    assert.equal(isForeman("Jimmy Shinkle (Full User)"), true);
+    assert.equal(isForeman("JIMMY SHINKLE (FULL USER)"), true);
+    assert.equal(isForeman("Jimmy  Shinkle ( full   user )"), true);
     assert.equal(isForeman("Cole Lozan"), false);
+    assert.equal(isForeman("Cole Lozan (Full User)"), false);
   });
 
   it("drops every named foreman even when that person has service-order time", () => {
@@ -204,11 +210,14 @@ describe("foreman filter", () => {
         row({ employee: "JAMES BENEDICT", shop: "The Service Company - Columbus (CL)", so_complaint: "CL-2 / Replace hood" }),
         row({ employee: "Isaac  Stockslager", shop: "The Service Company - Greenville (G)", so_complaint: "G-3 / QC" }),
         row({ employee: "Kevin Neal", shop: "The Service Company - Covington (C)", so_complaint: "C-4 / Diagnose" }),
+        row({ employee: "Jimmy Shinkle", so_complaint: "D-9 / QC" }),
+        row({ employee: "Jimmy Shinkle (Full User)", shop: "The Service Company - Dayton (D)", so_complaint: "D-10 / Foreman check" }),
         row({ employee: "Ada Lovelace", so_complaint: "D-100 / Replace hose" }),
       ],
     });
     const techs = reports.flatMap((report) => report.technicians.map((tech) => tech.name));
     assert.deepEqual(techs, ["Ada Lovelace"]);
+    assert.equal(reports.flatMap((report) => report.findings).some((finding) => finding.techId.includes("jimmy")), false);
   });
 });
 
@@ -457,7 +466,7 @@ describe("October 5 download", () => {
       assert.ok(tech.soHours > 0);
       assert.ok(tech.clockedHours + 0.05 >= tech.soHours);
     }
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jacob Griffith", "Josh Silva-holley", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Jacob Griffith", "Josh Silva-holley", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -601,7 +610,7 @@ describe("October 6 download", () => {
     assert.deepEqual(namesOn(OCTOBER_6_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner", "Stephen Hill"]);
     const techs = OCTOBER_6_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 30);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Josh Silva-holley", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Josh Silva-holley", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -816,7 +825,7 @@ describe("October 7 download", () => {
     assert.deepEqual(namesOn(OCTOBER_7_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner"]);
     const techs = OCTOBER_7_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Josh Silva-holley", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Josh Silva-holley", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -960,7 +969,7 @@ describe("October 8 download", () => {
     assert.deepEqual(namesOn(OCTOBER_8_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner"]);
     const techs = OCTOBER_8_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 27);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Josh Silva-holley", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Josh Silva-holley", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -1093,7 +1102,7 @@ describe("October 9 download", () => {
     assert.deepEqual(namesOn(OCTOBER_9_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner", "Stephen Hill"]);
     const techs = OCTOBER_9_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 29);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Josh Silva-holley", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Josh Silva-holley", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -1197,7 +1206,7 @@ describe("October 10 download", () => {
     assert.deepEqual(namesOn(OCTOBER_10_REPORTS, "greenville"), ["Gage Wills"]);
     const techs = OCTOBER_10_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 3);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Josh Silva-holley", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Josh Silva-holley", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -1348,7 +1357,7 @@ describe("October 12 download", () => {
     assert.deepEqual(namesOn(OCTOBER_12_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner", "Stephen Hill"]);
     const techs = OCTOBER_12_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 30);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -1479,7 +1488,7 @@ describe("October 13 download", () => {
     assert.deepEqual(namesOn(OCTOBER_13_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner", "Stephen Hill"]);
     const techs = OCTOBER_13_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -1618,7 +1627,7 @@ describe("October 14 download", () => {
     assert.deepEqual(namesOn(OCTOBER_14_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner", "Stephen Hill"]);
     const techs = OCTOBER_14_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 31);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -1765,7 +1774,7 @@ describe("October 15 download", () => {
     assert.deepEqual(namesOn(OCTOBER_15_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner", "Stephen Hill"]);
     const techs = OCTOBER_15_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 29);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -1911,7 +1920,7 @@ describe("October 16 download", () => {
     assert.equal(OCTOBER_16_REPORTS.some((report) => report.shopId === "mobile"), false);
     const techs = OCTOBER_16_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 26);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -2049,7 +2058,7 @@ describe("October 17 download", () => {
     assert.equal(OCTOBER_17_REPORTS.some((report) => report.shopId === "mobile"), false);
     const techs = OCTOBER_17_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 3);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -2180,7 +2189,7 @@ describe("October 19 download", () => {
     assert.equal(OCTOBER_19_REPORTS.some((report) => report.shopId === "mobile"), false);
     const techs = OCTOBER_19_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 25);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -2346,7 +2355,7 @@ describe("October 20 download", () => {
     assert.equal(OCTOBER_20_REPORTS.some((report) => report.shopId === "mobile"), false);
     const techs = OCTOBER_20_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 27);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -2515,7 +2524,7 @@ describe("October 21 download", () => {
     assert.deepEqual(namesOn(OCTOBER_21_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Justin Winner", "Stephen Hill"]);
     const techs = OCTOBER_21_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -2708,7 +2717,7 @@ describe("October 22 download", () => {
     assert.equal(namesOn(OCTOBER_22_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_22_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 26);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -2921,7 +2930,7 @@ describe("October 23 download", () => {
     assert.equal(namesOn(OCTOBER_23_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_23_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 26);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -3135,7 +3144,7 @@ describe("October 24 download", () => {
     assert.equal(namesOn(OCTOBER_24_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_24_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 3);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -3328,7 +3337,7 @@ describe("October 26 download", () => {
     assert.equal(namesOn(OCTOBER_26_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_26_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 24);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -3558,7 +3567,7 @@ describe("October 27 download", () => {
     assert.equal(namesOn(OCTOBER_27_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_27_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -3814,7 +3823,7 @@ describe("October 28 download", () => {
     assert.equal(namesOn(OCTOBER_28_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_28_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -4076,7 +4085,7 @@ describe("October 29 download", () => {
     assert.equal(namesOn(OCTOBER_29_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_29_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 27);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -4321,7 +4330,7 @@ describe("October 30 download", () => {
     assert.equal(namesOn(OCTOBER_30_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_30_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 25);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -4575,7 +4584,7 @@ describe("October 31 download", () => {
     assert.equal(namesOn(OCTOBER_31_REPORTS, "mobile").length, 0);
     const techs = OCTOBER_31_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 2);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -4778,7 +4787,7 @@ describe("November 2 download", () => {
     assert.equal(namesOn(NOVEMBER_2_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_2_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 25);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -5068,7 +5077,6 @@ describe("November 3 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -5078,8 +5086,8 @@ describe("November 3 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_3_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_3_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_3_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 23);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 22);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -5100,7 +5108,7 @@ describe("November 3 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 108, suggestions: 14 },
+        dayton: { techs: 7, findings: 101, suggestions: 10 },
         covington: { techs: 6, findings: 88, suggestions: 9 },
         greenville: { techs: 3, findings: 34, suggestions: 3 },
         springfield: { techs: 3, findings: 44, suggestions: 13 },
@@ -5113,10 +5121,6 @@ describe("November 3 download", () => {
     const cole = techs.find((tech) => tech.id === "cole-lozan");
     assert.equal(cole?.clockedHours, 10.25);
     assert.equal(cole?.soHours, 9.88);
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.18);
-    assert.equal(jimmy?.soHours, 0.58);
     assert.equal(dane?.foreignCoveredHours, undefined);
     assert.equal(
       NOVEMBER_3_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -5217,23 +5221,11 @@ describe("November 3 download", () => {
     assert.equal(cleanup?.end, "15:52");
     assert.equal(cleanup?.minutes, 117);
     assert.match(cleanup?.detail ?? "", /cleaning up/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-03-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:50");
-    assert.equal(jimmyMorning?.end, "08:28");
-    assert.equal(jimmyMorning?.minutes, 98);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91481");
-    const jimmyTail = dayton?.findings.find((finding) => finding.id === "2026-11-03-dayton-jimmy-shinkle-07");
-    assert.equal(jimmyTail?.start, "12:47");
-    assert.equal(jimmyTail?.end, "16:56");
-    assert.equal(jimmyTail?.minutes, 249);
-    assert.equal(jimmyTail?.recommendation?.orderId, "D-90639");
     const daytonSuggestions = requiredDecisionFindingIds(NOVEMBER_3_REPORTS, { day: tuesdayNovember3, shopId: "dayton" });
     assert.equal(daytonSuggestions.includes(haneyMeeting?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(clarkAfternoon?.id ?? ""), true);
     for (const finding of shopClean) assert.equal(daytonSuggestions.includes(finding?.id ?? ""), true);
     for (const finding of covered) assert.equal(daytonSuggestions.includes(finding?.id ?? ""), false);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
-    assert.equal(daytonSuggestions.includes(jimmyTail?.id ?? ""), true);
     const covingtonSuggestions = requiredDecisionFindingIds(NOVEMBER_3_REPORTS, { day: tuesdayNovember3, shopId: "covington" });
     assert.equal(covingtonSuggestions.includes(forgot?.id ?? ""), true);
     assert.equal(covingtonSuggestions.includes(extinguisher?.id ?? ""), true);
@@ -6034,7 +6026,6 @@ describe("November 6 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -6051,8 +6042,8 @@ describe("November 6 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_6_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_6_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_6_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 23);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 22);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -6074,7 +6065,7 @@ describe("November 6 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 7, findings: 95, suggestions: 16 },
+        dayton: { techs: 6, findings: 82, suggestions: 9 },
         covington: { techs: 6, findings: 61, suggestions: 8 },
         greenville: { techs: 4, findings: 51, suggestions: 4 },
         springfield: { techs: 3, findings: 33, suggestions: 4 },
@@ -6085,10 +6076,6 @@ describe("November 6 download", () => {
     assert.equal(cole?.shopId, "dayton");
     assert.equal(cole?.clockedHours, 10.03);
     assert.equal(cole?.soHours, 10.02);
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.33);
-    assert.equal(jimmy?.soHours, 0.82);
     const jeff = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(jeff?.shopId, "dayton");
     assert.equal(jeff?.clockedHours, 8.81);
@@ -6170,11 +6157,6 @@ describe("November 6 download", () => {
     assert.equal(offSite?.minutes, 28);
     assert.equal(offSite?.suggested, "Covered by Non-Pro. No edit.");
     assert.match(offSite?.detail ?? "", /going to look at truck off site/);
-    const jimmyEnd = dayton?.findings.find((finding) => finding.id === "2026-11-06-dayton-jimmy-shinkle-13");
-    assert.equal(jimmyEnd?.start, "13:29");
-    assert.equal(jimmyEnd?.end, "17:01");
-    assert.equal(jimmyEnd?.minutes, 212);
-    assert.equal(jimmyEnd?.recommendation?.orderId, "D-91683");
     const daytonSuggestions = requiredDecisionFindingIds(NOVEMBER_6_REPORTS, { day: fridayNovember6, shopId: "dayton" });
     assert.equal(daytonSuggestions.includes(haneyReview?.id ?? ""), true);
     for (const finding of covered) assert.equal(daytonSuggestions.includes(finding?.id ?? ""), false);
@@ -6185,13 +6167,6 @@ describe("November 6 download", () => {
     const springfieldSuggestions = requiredDecisionFindingIds(NOVEMBER_6_REPORTS, { day: fridayNovember6, shopId: "springfield" });
     assert.equal(springfieldSuggestions.includes(offSite?.id ?? ""), false);
     assert.deepEqual(daytonSuggestions, [
-      "2026-11-06-dayton-jimmy-shinkle-01",
-      "2026-11-06-dayton-jimmy-shinkle-03",
-      "2026-11-06-dayton-jimmy-shinkle-05",
-      "2026-11-06-dayton-jimmy-shinkle-07",
-      "2026-11-06-dayton-jimmy-shinkle-09",
-      "2026-11-06-dayton-jimmy-shinkle-11",
-      "2026-11-06-dayton-jimmy-shinkle-13",
       "2026-11-06-dayton-colby-purvis-03",
       "2026-11-06-dayton-zach-spencer-08",
       "2026-11-06-dayton-brayden-mapp-04",
@@ -6340,7 +6315,7 @@ describe("November 7 download", () => {
     assert.equal(namesOn(NOVEMBER_7_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_7_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 4);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -6573,7 +6548,6 @@ describe("November 9 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -6589,8 +6563,8 @@ describe("November 9 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_9_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_9_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_9_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 22);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 21);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -6612,7 +6586,7 @@ describe("November 9 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 7, findings: 93, suggestions: 17 },
+        dayton: { techs: 6, findings: 84, suggestions: 12 },
         covington: { techs: 5, findings: 51, suggestions: 7 },
         greenville: { techs: 4, findings: 43, suggestions: 3 },
         springfield: { techs: 3, findings: 38, suggestions: 10 },
@@ -6627,10 +6601,6 @@ describe("November 9 download", () => {
     assert.equal(cole?.shopId, "dayton");
     assert.equal(cole?.clockedHours, 10.25);
     assert.equal(cole?.soHours, 10.17);
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.19);
-    assert.equal(jimmy?.soHours, 3.03);
     const jeff = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(jeff?.shopId, "dayton");
     assert.equal(jeff?.clockedHours, 9.37);
@@ -6713,11 +6683,6 @@ describe("November 9 download", () => {
     assert.equal(coveredMeeting?.recommendation, null);
     assert.equal(coveredMeeting?.suggested, "Covered by Non-Pro. No edit.");
     assert.match(coveredMeeting?.detail ?? "", /Shop Meeting/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-09-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:53");
-    assert.equal(jimmyMorning?.end, "09:32");
-    assert.equal(jimmyMorning?.minutes, 159);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91712");
     const covington = NOVEMBER_9_REPORTS.find((report) => report.shopId === "covington");
     const hr = covington?.findings.find((finding) => finding.id === "2026-11-09-covington-nate-graf-03");
     assert.equal(hr?.start, "12:34");
@@ -6729,7 +6694,6 @@ describe("November 9 download", () => {
     assert.equal(daytonSuggestions.includes(clarkMeeting?.id ?? ""), true);
     for (const finding of shopClean) assert.equal(daytonSuggestions.includes(finding?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(coveredMeeting?.id ?? ""), false);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     const columbusSuggestions = requiredDecisionFindingIds(NOVEMBER_9_REPORTS, { day: mondayNovember9, shopId: "columbus" });
     assert.equal(columbusSuggestions.includes(forgot?.id ?? ""), true);
     assert.equal(columbusSuggestions.includes(tail?.id ?? ""), true);
@@ -6737,11 +6701,6 @@ describe("November 9 download", () => {
       "2026-11-09-dayton-zach-spencer-03",
       "2026-11-09-dayton-cole-lozan-04",
       "2026-11-09-dayton-cole-lozan-10",
-      "2026-11-09-dayton-jimmy-shinkle-01",
-      "2026-11-09-dayton-jimmy-shinkle-03",
-      "2026-11-09-dayton-jimmy-shinkle-05",
-      "2026-11-09-dayton-jimmy-shinkle-07",
-      "2026-11-09-dayton-jimmy-shinkle-09",
       "2026-11-09-dayton-chris-clark-01",
       "2026-11-09-dayton-chris-clark-02",
       "2026-11-09-dayton-chris-clark-04",
@@ -6924,7 +6883,6 @@ describe("November 10 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -6941,8 +6899,8 @@ describe("November 10 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_10_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_10_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_10_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 24);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 23);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -6964,7 +6922,7 @@ describe("November 10 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 127, suggestions: 20 },
+        dayton: { techs: 7, findings: 112, suggestions: 12 },
         covington: { techs: 6, findings: 58, suggestions: 3 },
         greenville: { techs: 4, findings: 60, suggestions: 3 },
         springfield: { techs: 3, findings: 40, suggestions: 4 },
@@ -6979,10 +6937,6 @@ describe("November 10 download", () => {
       techs.every((tech) => tech.clockedHours <= (cole?.clockedHours ?? 0)),
       true,
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.17);
-    assert.equal(jimmy?.soHours, 1.89);
     const nate = techs.find((tech) => tech.id === "nate-graf");
     assert.equal(nate?.clockedHours, 9.15);
     assert.equal(nate?.soHours, 9.15);
@@ -7035,11 +6989,6 @@ describe("November 10 download", () => {
     assert.equal(coveredClean?.recommendation, null);
     assert.equal(coveredClean?.suggested, "Covered by Non-Pro. No edit.");
     assert.match(coveredClean?.detail ?? "", /shop clean/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-10-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:51");
-    assert.equal(jimmyMorning?.end, "07:58");
-    assert.equal(jimmyMorning?.minutes, 67);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91347");
     const covington = NOVEMBER_10_REPORTS.find((report) => report.shopId === "covington");
     assert.equal(
       covington?.findings.some((finding) => /tech assessment/i.test(finding.detail)),
@@ -7053,18 +7002,9 @@ describe("November 10 download", () => {
     assert.equal(daytonSuggestions.includes(clarkMeeting?.id ?? ""), true);
     for (const finding of shopClean) assert.equal(daytonSuggestions.includes(finding?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(coveredClean?.id ?? ""), false);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     assert.deepEqual(daytonSuggestions, [
       "2026-11-10-dayton-zach-spencer-11",
       "2026-11-10-dayton-zach-spencer-15",
-      "2026-11-10-dayton-jimmy-shinkle-01",
-      "2026-11-10-dayton-jimmy-shinkle-03",
-      "2026-11-10-dayton-jimmy-shinkle-05",
-      "2026-11-10-dayton-jimmy-shinkle-07",
-      "2026-11-10-dayton-jimmy-shinkle-09",
-      "2026-11-10-dayton-jimmy-shinkle-11",
-      "2026-11-10-dayton-jimmy-shinkle-13",
-      "2026-11-10-dayton-jimmy-shinkle-15",
       "2026-11-10-dayton-chris-clark-01",
       "2026-11-10-dayton-chris-clark-03",
       "2026-11-10-dayton-chris-clark-09",
@@ -7246,7 +7186,6 @@ describe("November 11 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -7264,8 +7203,8 @@ describe("November 11 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_11_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_11_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_11_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 27);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 26);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -7287,7 +7226,7 @@ describe("November 11 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 106, suggestions: 14 },
+        dayton: { techs: 7, findings: 93, suggestions: 7 },
         covington: { techs: 7, findings: 54, suggestions: 5 },
         greenville: { techs: 6, findings: 71, suggestions: 4 },
         springfield: { techs: 3, findings: 49, suggestions: 9 },
@@ -7306,10 +7245,6 @@ describe("November 11 download", () => {
       techs.filter((tech) => tech.id !== "derek-roby").every((tech) => tech.clockedHours <= (cole?.clockedHours ?? 0)),
       true,
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.14);
-    assert.equal(jimmy?.soHours, 1.29);
     const nate = techs.find((tech) => tech.id === "nate-graf");
     assert.equal(nate?.clockedHours, 9.16);
     assert.equal(nate?.soHours, 9.16);
@@ -7366,11 +7301,6 @@ describe("November 11 download", () => {
     assert.equal(coveredMeeting?.recommendation, null);
     assert.equal(coveredMeeting?.suggested, "Covered by Non-Pro. No edit.");
     assert.match(coveredMeeting?.detail ?? "", /Shop Meeting/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-11-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:50");
-    assert.equal(jimmyMorning?.end, "08:05");
-    assert.equal(jimmyMorning?.minutes, 75);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-90900");
     const greenville = NOVEMBER_11_REPORTS.find((report) => report.shopId === "greenville");
     const newJob = greenville?.findings.find((finding) => finding.id === "2026-11-11-greenville-kyle-hickman-01");
     assert.equal(newJob?.start, "06:59");
@@ -7409,7 +7339,6 @@ describe("November 11 download", () => {
     const daytonSuggestions = requiredDecisionFindingIds(NOVEMBER_11_REPORTS, { day: wednesdayNovember11, shopId: "dayton" });
     assert.equal(daytonSuggestions.includes(clarkMeeting?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(coveredMeeting?.id ?? ""), false);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     const columbusSuggestions = requiredDecisionFindingIds(NOVEMBER_11_REPORTS, { day: wednesdayNovember11, shopId: "columbus" });
     assert.equal(columbusSuggestions.includes(forgot?.id ?? ""), true);
     assert.equal(columbusSuggestions.includes(tail?.id ?? ""), true);
@@ -7421,13 +7350,6 @@ describe("November 11 download", () => {
     assert.equal(greenvilleSuggestions.includes(waiting?.id ?? ""), false);
     assert.deepEqual(daytonSuggestions, [
       "2026-11-11-dayton-zach-spencer-09",
-      "2026-11-11-dayton-jimmy-shinkle-01",
-      "2026-11-11-dayton-jimmy-shinkle-03",
-      "2026-11-11-dayton-jimmy-shinkle-05",
-      "2026-11-11-dayton-jimmy-shinkle-07",
-      "2026-11-11-dayton-jimmy-shinkle-09",
-      "2026-11-11-dayton-jimmy-shinkle-11",
-      "2026-11-11-dayton-jimmy-shinkle-13",
       "2026-11-11-dayton-chris-clark-01",
       "2026-11-11-dayton-chris-clark-03",
       "2026-11-11-dayton-brayden-mapp-12",
@@ -7636,7 +7558,6 @@ describe("November 12 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -7654,8 +7575,8 @@ describe("November 12 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_12_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_12_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_12_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 27);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 26);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -7677,7 +7598,7 @@ describe("November 12 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 114, suggestions: 21 },
+        dayton: { techs: 7, findings: 95, suggestions: 14 },
         covington: { techs: 7, findings: 74, suggestions: 4 },
         greenville: { techs: 6, findings: 80, suggestions: 8 },
         springfield: { techs: 3, findings: 36, suggestions: 11 },
@@ -7692,10 +7613,6 @@ describe("November 12 download", () => {
       techs.every((tech) => tech.clockedHours <= (zach?.clockedHours ?? 0)),
       true,
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.13);
-    assert.equal(jimmy?.soHours, 1.82);
     const jeff = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(jeff?.shopId, "dayton");
     assert.equal(jeff?.clockedHours, 9.09);
@@ -7741,11 +7658,6 @@ describe("November 12 download", () => {
     assert.equal(afternoonMeeting?.minutes, 12);
     assert.ok(afternoonMeeting?.nonPro);
     assert.match(afternoonMeeting?.detail ?? "", /Shop Meeting/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-12-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:49");
-    assert.equal(jimmyMorning?.end, "08:31");
-    assert.equal(jimmyMorning?.minutes, 102);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91835");
     const greenville = NOVEMBER_12_REPORTS.find((report) => report.shopId === "greenville");
     const coveredBus = greenville?.findings.find((finding) => finding.id === "2026-11-12-greenville-cody-kester-11");
     assert.equal(coveredBus?.notAGap, true);
@@ -7785,7 +7697,6 @@ describe("November 12 download", () => {
     assert.equal(daytonSuggestions.includes(shopClean?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(clarkMeeting?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(afternoonMeeting?.id ?? ""), true);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     const greenvilleSuggestions = requiredDecisionFindingIds(NOVEMBER_12_REPORTS, { day: thursdayNovember12, shopId: "greenville" });
     assert.equal(greenvilleSuggestions.includes(coveredBus?.id ?? ""), false);
     for (const finding of waiting) assert.equal(greenvilleSuggestions.includes(finding?.id ?? ""), false);
@@ -7793,13 +7704,6 @@ describe("November 12 download", () => {
     assert.equal(springfieldSuggestions.includes(parts?.id ?? ""), true);
     assert.equal(springfieldSuggestions.includes(cleaning?.id ?? ""), true);
     assert.deepEqual(daytonSuggestions, [
-      "2026-11-12-dayton-jimmy-shinkle-01",
-      "2026-11-12-dayton-jimmy-shinkle-04",
-      "2026-11-12-dayton-jimmy-shinkle-11",
-      "2026-11-12-dayton-jimmy-shinkle-13",
-      "2026-11-12-dayton-jimmy-shinkle-15",
-      "2026-11-12-dayton-jimmy-shinkle-17",
-      "2026-11-12-dayton-jimmy-shinkle-19",
       "2026-11-12-dayton-cole-lozan-02",
       "2026-11-12-dayton-cole-lozan-07",
       "2026-11-12-dayton-brayden-mapp-01",
@@ -7996,7 +7900,6 @@ describe("November 13 download", () => {
       "Chris Clark",
       "Colby Purvis",
       "Cole Lozan",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -8014,8 +7917,8 @@ describe("November 13 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_13_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_13_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_13_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 26);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith", "Jeff Haney"];
+    assert.equal(techs.length, 25);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith", "Jeff Haney"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -8037,7 +7940,7 @@ describe("November 13 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 7, findings: 86, suggestions: 13 },
+        dayton: { techs: 6, findings: 77, suggestions: 8 },
         covington: { techs: 7, findings: 86, suggestions: 9 },
         greenville: { techs: 6, findings: 48, suggestions: 2 },
         springfield: { techs: 3, findings: 52, suggestions: 14 },
@@ -8052,10 +7955,6 @@ describe("November 13 download", () => {
       techs.every((tech) => tech.clockedHours <= (dane?.clockedHours ?? 0)),
       true,
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 8.81);
-    assert.equal(jimmy?.soHours, 1.12);
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
     assert.equal(mike?.clockedHours, 9.19);
@@ -8092,11 +7991,6 @@ describe("November 13 download", () => {
     assert.equal(clarkMeeting?.minutes, 42);
     assert.ok(clarkMeeting?.nonPro);
     assert.match(clarkMeeting?.detail ?? "", /Shop Meeting/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-13-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:51");
-    assert.equal(jimmyMorning?.end, "10:47");
-    assert.equal(jimmyMorning?.minutes, 236);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91392");
     const calibrate = dayton?.findings.find((finding) => finding.id === "2026-11-13-dayton-cole-lozan-03");
     assert.equal(calibrate?.notAGap, true);
     assert.equal(calibrate?.start, "08:04");
@@ -8130,7 +8024,6 @@ describe("November 13 download", () => {
     assert.match(trailer?.detail ?? "", /looking at a trailer/);
     const daytonSuggestions = requiredDecisionFindingIds(NOVEMBER_13_REPORTS, { day: fridayNovember13, shopId: "dayton" });
     assert.equal(daytonSuggestions.includes(clarkMeeting?.id ?? ""), true);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(calibrate?.id ?? ""), false);
     assert.equal(daytonSuggestions.includes(program?.id ?? ""), false);
     const greenvilleSuggestions = requiredDecisionFindingIds(NOVEMBER_13_REPORTS, { day: fridayNovember13, shopId: "greenville" });
@@ -8139,11 +8032,6 @@ describe("November 13 download", () => {
     assert.equal(springfieldSuggestions.includes(trailer?.id ?? ""), false);
     assert.deepEqual(daytonSuggestions, [
       "2026-11-13-dayton-brayden-mapp-11",
-      "2026-11-13-dayton-jimmy-shinkle-01",
-      "2026-11-13-dayton-jimmy-shinkle-03",
-      "2026-11-13-dayton-jimmy-shinkle-05",
-      "2026-11-13-dayton-jimmy-shinkle-07",
-      "2026-11-13-dayton-jimmy-shinkle-09",
       "2026-11-13-dayton-chris-clark-01",
       "2026-11-13-dayton-chris-clark-03",
       "2026-11-13-dayton-chris-clark-08",
@@ -8307,7 +8195,7 @@ describe("November 14 download", () => {
     assert.equal(namesOn(NOVEMBER_14_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_14_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 3);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -8361,7 +8249,7 @@ describe("November 14 download", () => {
 
   it("suggests Kody Peters’s two-minute gap and Oliver Todd’s six-minute gap, and leaves Joe Hueber off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_14_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager")),
+      NOVEMBER_14_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
     );
     assert.equal(
@@ -8559,7 +8447,6 @@ describe("November 16 download", () => {
       "Chris Clark",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -8576,8 +8463,8 @@ describe("November 16 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_16_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_16_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_16_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 24);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 23);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -8599,17 +8486,13 @@ describe("November 16 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 7, findings: 83, suggestions: 15 },
+        dayton: { techs: 6, findings: 76, suggestions: 11 },
         covington: { techs: 6, findings: 56, suggestions: 5 },
         greenville: { techs: 5, findings: 48, suggestions: 4 },
         springfield: { techs: 3, findings: 35, suggestions: 12 },
         columbus: { techs: 3, findings: 17, suggestions: 1 },
       },
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.11);
-    assert.equal(jimmy?.soHours, 0.71);
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
     assert.equal(mike?.clockedHours, 8.13);
@@ -8643,7 +8526,7 @@ describe("November 16 download", () => {
 
   it("reviews the Non-Pro punches that are not already covered and leaves the placeholders, foremen, and Mobile meeting off the board", () => {
     assert.equal(
-      NOVEMBER_16_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager")),
+      NOVEMBER_16_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
     );
     assert.equal(
@@ -8683,11 +8566,6 @@ describe("November 16 download", () => {
     assert.equal(coveredMeeting?.recommendation, null);
     assert.equal(coveredMeeting?.suggested, "Covered by Non-Pro. No edit.");
     assert.match(coveredMeeting?.detail ?? "", /Shop Meeting/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-16-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:49");
-    assert.equal(jimmyMorning?.end, "07:17");
-    assert.equal(jimmyMorning?.minutes, 28);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91882");
     const greenville = NOVEMBER_16_REPORTS.find((report) => report.shopId === "greenville");
     const newJob = greenville?.findings.find((finding) => finding.id === "2026-11-16-greenville-kyle-hickman-01");
     assert.equal(newJob?.start, "06:59");
@@ -8720,7 +8598,6 @@ describe("November 16 download", () => {
     assert.equal(daytonSuggestions.includes(shopClean?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(haneyMeeting?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(coveredMeeting?.id ?? ""), false);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     const greenvilleSuggestions = requiredDecisionFindingIds(NOVEMBER_16_REPORTS, { day: mondayNovember16, shopId: "greenville" });
     assert.equal(greenvilleSuggestions.includes(newJob?.id ?? ""), true);
     assert.equal(greenvilleSuggestions.includes(waiting?.id ?? ""), false);
@@ -8728,10 +8605,6 @@ describe("November 16 download", () => {
     assert.equal(springfieldSuggestions.includes(trash?.id ?? ""), true);
     assert.equal(springfieldSuggestions.includes(cleaning?.id ?? ""), true);
     assert.deepEqual(daytonSuggestions, [
-      "2026-11-16-dayton-jimmy-shinkle-01",
-      "2026-11-16-dayton-jimmy-shinkle-03",
-      "2026-11-16-dayton-jimmy-shinkle-05",
-      "2026-11-16-dayton-jimmy-shinkle-07",
       "2026-11-16-dayton-brayden-mapp-09",
       "2026-11-16-dayton-tanveer-dhaliwal-05",
       "2026-11-16-dayton-zach-spencer-01",
@@ -8928,7 +8801,6 @@ describe("November 17 download", () => {
       "Chris Clark",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -8954,8 +8826,8 @@ describe("November 17 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_17_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_17_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_17_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 27);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 26);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -8977,17 +8849,13 @@ describe("November 17 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 7, findings: 99, suggestions: 18 },
+        dayton: { techs: 6, findings: 92, suggestions: 14 },
         covington: { techs: 7, findings: 100, suggestions: 11 },
         greenville: { techs: 7, findings: 78, suggestions: 8 },
         springfield: { techs: 3, findings: 30, suggestions: 8 },
         columbus: { techs: 3, findings: 16, suggestions: 2 },
       },
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.clockedHours, 9.15);
-    assert.equal(jimmy?.soHours, 1.13);
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
     assert.equal(mike?.clockedHours, 9.38);
@@ -9023,7 +8891,7 @@ describe("November 17 download", () => {
 
   it("reviews the uncovered Non-Pro punch and leaves the placeholders, foremen, covered attendance, and Mobile meeting off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_17_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager")),
+      NOVEMBER_17_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
     );
     assert.equal(
@@ -9059,11 +8927,6 @@ describe("November 17 download", () => {
     assert.equal(shopClean?.recommendation, null);
     assert.equal(shopClean?.suggested, "Covered by Non-Pro. No edit.");
     assert.match(shopClean?.detail ?? "", /shop clean/);
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-17-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:54");
-    assert.equal(jimmyMorning?.end, "08:17");
-    assert.equal(jimmyMorning?.minutes, 83);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91890");
     const covington = NOVEMBER_17_REPORTS.find((report) => report.shopId === "covington");
     const cleanedBay = covington?.findings.find((finding) => finding.id === "2026-11-17-covington-kody-peters-03");
     assert.equal(cleanedBay?.notAGap, true);
@@ -9089,14 +8952,9 @@ describe("November 17 download", () => {
     assert.equal(daytonSuggestions.includes(coveredMeeting?.id ?? ""), false);
     assert.equal(daytonSuggestions.includes(shopClean?.id ?? ""), false);
     assert.equal(daytonSuggestions.includes(haneyMeeting?.id ?? ""), true);
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     const covingtonSuggestions = requiredDecisionFindingIds(NOVEMBER_17_REPORTS, { day: tuesdayNovember17, shopId: "covington" });
     assert.equal(covingtonSuggestions.includes(cleanedBay?.id ?? ""), false);
     assert.deepEqual(daytonSuggestions, [
-      "2026-11-17-dayton-jimmy-shinkle-01",
-      "2026-11-17-dayton-jimmy-shinkle-03",
-      "2026-11-17-dayton-jimmy-shinkle-05",
-      "2026-11-17-dayton-jimmy-shinkle-07",
       "2026-11-17-dayton-brayden-mapp-10",
       "2026-11-17-dayton-brayden-mapp-13",
       "2026-11-17-dayton-cole-lozan-17",
@@ -9307,7 +9165,6 @@ describe("November 18 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -9333,8 +9190,8 @@ describe("November 18 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_18_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_18_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_18_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 27);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -9356,18 +9213,13 @@ describe("November 18 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 96, suggestions: 14 },
+        dayton: { techs: 7, findings: 91, suggestions: 11 },
         covington: { techs: 7, findings: 97, suggestions: 12 },
         greenville: { techs: 7, findings: 83, suggestions: 6 },
         springfield: { techs: 3, findings: 47, suggestions: 11 },
         columbus: { techs: 3, findings: 41, suggestions: 4 },
       },
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.name, "Jimmy Shinkle");
-    assert.equal(jimmy?.clockedHours, 9.15);
-    assert.equal(jimmy?.soHours, 0.56);
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle-full-user"), false);
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
@@ -9399,7 +9251,7 @@ describe("November 18 download", () => {
 
   it("reviews the uncovered Non-Pro punches and leaves the placeholders, foremen, waiting note, and Mobile meeting off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_18_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager")),
+      NOVEMBER_18_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
     );
     assert.equal(
@@ -9413,11 +9265,6 @@ describe("November 18 download", () => {
       dayton?.findings.some((finding) => finding.techId === "jeff-haney" && finding.start === "06:57"),
       false,
     );
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-18-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:49");
-    assert.equal(jimmyMorning?.end, "08:14");
-    assert.equal(jimmyMorning?.minutes, 85);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91953");
     const covington = NOVEMBER_18_REPORTS.find((report) => report.shopId === "covington");
     const cleaning = covington?.findings.find((finding) => finding.id === "2026-11-18-covington-cline-wirick-19");
     assert.equal(cleaning?.start, "11:51");
@@ -9445,16 +9292,12 @@ describe("November 18 download", () => {
     assert.equal(mikeMorning?.minutes, 6);
     assert.equal(mikeMorning?.recommendation?.orderId, "S-91911");
     const daytonSuggestions = requiredDecisionFindingIds(NOVEMBER_18_REPORTS, { day: wednesdayNovember18, shopId: "dayton" });
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     const covingtonSuggestions = requiredDecisionFindingIds(NOVEMBER_18_REPORTS, { day: wednesdayNovember18, shopId: "covington" });
     assert.equal(covingtonSuggestions.includes(cleaning?.id ?? ""), true);
     const greenvilleSuggestions = requiredDecisionFindingIds(NOVEMBER_18_REPORTS, { day: wednesdayNovember18, shopId: "greenville" });
     assert.equal(greenvilleSuggestions.includes(nextJob?.id ?? ""), true);
     assert.equal(greenvilleSuggestions.includes(waiting?.id ?? ""), false);
     assert.deepEqual(daytonSuggestions, [
-      "2026-11-18-dayton-jimmy-shinkle-01",
-      "2026-11-18-dayton-jimmy-shinkle-03",
-      "2026-11-18-dayton-jimmy-shinkle-05",
       "2026-11-18-dayton-colby-purvis-01",
       "2026-11-18-dayton-cole-lozan-05",
       "2026-11-18-dayton-cole-lozan-17",
@@ -9658,7 +9501,6 @@ describe("November 19 download", () => {
       "Colby Purvis",
       "Cole Lozan",
       "Jeff Haney",
-      "Jimmy Shinkle",
       "Tanveer Dhaliwal",
       "Zach Spencer",
     ]);
@@ -9684,8 +9526,8 @@ describe("November 19 download", () => {
     assert.deepEqual(namesOn(NOVEMBER_19_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_19_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_19_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 27);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -9707,18 +9549,13 @@ describe("November 19 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 104, suggestions: 16 },
+        dayton: { techs: 7, findings: 89, suggestions: 9 },
         covington: { techs: 7, findings: 86, suggestions: 7 },
         greenville: { techs: 7, findings: 103, suggestions: 9 },
         springfield: { techs: 3, findings: 39, suggestions: 6 },
         columbus: { techs: 3, findings: 21, suggestions: 1 },
       },
     );
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
-    assert.equal(jimmy?.name, "Jimmy Shinkle");
-    assert.equal(jimmy?.clockedHours, 10.22);
-    assert.equal(jimmy?.soHours, 2.25);
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle-full-user"), false);
     const nate = techs.find((tech) => tech.id === "nathaniel-graf");
     assert.equal(nate?.name, "Nathaniel Graf");
@@ -9729,10 +9566,6 @@ describe("November 19 download", () => {
     const dane = techs.find((tech) => tech.id === "dane-shelton");
     assert.equal(dane?.clockedHours, 9.13);
     assert.equal(dane?.soHours, 9.14);
-    assert.equal(
-      techs.every((tech) => tech.clockedHours <= (jimmy?.clockedHours ?? 0)),
-      true,
-    );
     assert.equal(
       NOVEMBER_19_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -9746,7 +9579,7 @@ describe("November 19 download", () => {
 
   it("reviews the uncovered shop meetings and leaves the placeholders, foremen, waiting notes, and between-order Non-Pro off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_19_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager")),
+      NOVEMBER_19_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
     );
     assert.equal(
@@ -9756,11 +9589,6 @@ describe("November 19 download", () => {
     const multiShop = NOVEMBER_19_REPORTS.flatMap((report) => report.technicians.map((tech) => tech.name));
     assert.equal(new Set(multiShop).size, multiShop.length);
     const dayton = NOVEMBER_19_REPORTS.find((report) => report.shopId === "dayton");
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-19-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:50");
-    assert.equal(jimmyMorning?.end, "08:26");
-    assert.equal(jimmyMorning?.minutes, 96);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-90403");
     const meeting = dayton?.findings.find((finding) => finding.id === "2026-11-19-dayton-jeff-haney-01");
     assert.equal(meeting?.start, "06:57");
     assert.equal(meeting?.end, "07:40");
@@ -9786,20 +9614,12 @@ describe("November 19 download", () => {
     assert.match(lookOver?.detail ?? "", /look over shop/);
     assert.match(lookOver?.suggested ?? "", /Covered by Non-Pro/);
     const daytonSuggestions = requiredDecisionFindingIds(NOVEMBER_19_REPORTS, { day: thursdayNovember19, shopId: "dayton" });
-    assert.equal(daytonSuggestions.includes(jimmyMorning?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(meeting?.id ?? ""), true);
     assert.equal(daytonSuggestions.includes(helping?.id ?? ""), false);
     const greenvilleSuggestions = requiredDecisionFindingIds(NOVEMBER_19_REPORTS, { day: thursdayNovember19, shopId: "greenville" });
     assert.equal(greenvilleSuggestions.includes(waiting?.id ?? ""), false);
     assert.equal(greenvilleSuggestions.includes(showUp?.id ?? ""), false);
     assert.deepEqual(daytonSuggestions, [
-      "2026-11-19-dayton-jimmy-shinkle-01",
-      "2026-11-19-dayton-jimmy-shinkle-03",
-      "2026-11-19-dayton-jimmy-shinkle-07",
-      "2026-11-19-dayton-jimmy-shinkle-09",
-      "2026-11-19-dayton-jimmy-shinkle-11",
-      "2026-11-19-dayton-jimmy-shinkle-13",
-      "2026-11-19-dayton-jimmy-shinkle-15",
       "2026-11-19-dayton-zach-spencer-09",
       "2026-11-19-dayton-jeff-haney-01",
       "2026-11-19-dayton-jeff-haney-04",
@@ -10588,15 +10408,15 @@ describe("November 23 download", () => {
       ["dayton", "covington", "greenville", "springfield", "columbus"],
     );
     assert.ok(NOVEMBER_23_REPORTS.every((report) => report.day === mondayNovember23));
-    assert.deepEqual(namesOn(NOVEMBER_23_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Jimmy Shinkle", "Tanveer Dhaliwal", "Zach Spencer"]);
+    assert.deepEqual(namesOn(NOVEMBER_23_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Tanveer Dhaliwal", "Zach Spencer"]);
     assert.deepEqual(namesOn(NOVEMBER_23_REPORTS, "covington"), ["Anthony Montgomery", "Cline Wirick", "Dane Shelton", "Joe Hueber", "Matthew Brookey", "Nathaniel Graf", "Oliver Todd"]);
     assert.deepEqual(namesOn(NOVEMBER_23_REPORTS, "greenville"), ["Cody Kester", "David Johnson", "Gage Wills", "Jack Eversole", "Kyle Hickman", "Paul Henry", "Seth Wogoman"]);
     assert.deepEqual(namesOn(NOVEMBER_23_REPORTS, "springfield"), ["Chris Queary", "John Spichty", "Mike Wooten"]);
     assert.deepEqual(namesOn(NOVEMBER_23_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_23_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_23_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 27);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -10618,7 +10438,7 @@ describe("November 23 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 72, suggestions: 10 },
+        dayton: { techs: 7, findings: 65, suggestions: 6 },
         covington: { techs: 7, findings: 113, suggestions: 12 },
         greenville: { techs: 7, findings: 86, suggestions: 10 },
         springfield: { techs: 3, findings: 53, suggestions: 8 },
@@ -10627,7 +10447,6 @@ describe("November 23 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [tech.id, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "jimmy-shinkle": [9.17, 0.87],
       "brayden-mapp": [9.04, 8.77],
       "cole-lozan": [8.69, 8.68],
       "chris-clark": [8.36, 8.12],
@@ -10660,9 +10479,6 @@ describe("November 23 download", () => {
     assert.equal(nate?.name, "Nathaniel Graf");
     assert.equal(nate?.shopId, "covington");
     assert.equal(techs.some((tech) => tech.id === "nate-graf"), false);
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.name, "Jimmy Shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle-full-user"), false);
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(
@@ -10684,7 +10500,7 @@ describe("November 23 download", () => {
 
   it("suggests the uncovered stretches and the Non-Pro reviews, and leaves Columbus and the covered Non-Pro punches off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_23_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager")),
+      NOVEMBER_23_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
     );
     assert.equal(
@@ -10692,20 +10508,6 @@ describe("November 23 download", () => {
       false,
     );
     const dayton = NOVEMBER_23_REPORTS.find((report) => report.shopId === "dayton");
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-23-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:53");
-    assert.equal(jimmyMorning?.end, "08:09");
-    assert.equal(jimmyMorning?.minutes, 76);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91638");
-    assert.equal(
-      jimmyMorning?.recommendation?.summary,
-      "Start D-91638 QC at 6:53 AM instead of 8:09 AM. The timesheet has no service order on this stretch.",
-    );
-    const jimmyTail = dayton?.findings.find((finding) => finding.id === "2026-11-23-dayton-jimmy-shinkle-07");
-    assert.equal(jimmyTail?.start, "15:01");
-    assert.equal(jimmyTail?.end, "16:57");
-    assert.equal(jimmyTail?.minutes, 116);
-    assert.equal(jimmyTail?.recommendation?.orderId, "D-91639");
     const jeffMeeting = dayton?.findings.find((finding) => finding.id === "2026-11-23-dayton-jeff-haney-01");
     assert.equal(jeffMeeting?.nonPro != null, true);
     assert.equal(jeffMeeting?.start, "07:07");
@@ -10754,10 +10556,6 @@ describe("November 23 download", () => {
     assert.equal(johnCovered?.notAGap, true);
     assert.equal(johnCovered?.minutes, 43);
     assert.deepEqual(requiredDecisionFindingIds(NOVEMBER_23_REPORTS, { day: mondayNovember23, shopId: "dayton" }), [
-      "2026-11-23-dayton-jimmy-shinkle-01",
-      "2026-11-23-dayton-jimmy-shinkle-03",
-      "2026-11-23-dayton-jimmy-shinkle-05",
-      "2026-11-23-dayton-jimmy-shinkle-07",
       "2026-11-23-dayton-brayden-mapp-09",
       "2026-11-23-dayton-brayden-mapp-12",
       "2026-11-23-dayton-brayden-mapp-14",
@@ -10935,15 +10733,15 @@ describe("November 24 download", () => {
       ["dayton", "covington", "greenville", "springfield", "columbus"],
     );
     assert.ok(NOVEMBER_24_REPORTS.every((report) => report.day === tuesdayNovember24));
-    assert.deepEqual(namesOn(NOVEMBER_24_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark", "Cody Kester", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Jimmy Shinkle", "Tanveer Dhaliwal", "Zach Spencer"]);
+    assert.deepEqual(namesOn(NOVEMBER_24_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark", "Cody Kester", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Tanveer Dhaliwal", "Zach Spencer"]);
     assert.deepEqual(namesOn(NOVEMBER_24_REPORTS, "covington"), ["Anthony Montgomery", "Cline Wirick", "Dane Shelton", "Joe Hueber", "Kody Peters", "Matthew Brookey", "Nathaniel Graf", "Oliver Todd"]);
     assert.deepEqual(namesOn(NOVEMBER_24_REPORTS, "greenville"), ["Cody Kester", "David Johnson", "Gage Wills", "Jack Eversole", "Kyle Hickman", "Paul Henry", "Seth Wogoman"]);
     assert.deepEqual(namesOn(NOVEMBER_24_REPORTS, "springfield"), ["Chris Queary", "John Spichty", "Mike Wooten"]);
     assert.deepEqual(namesOn(NOVEMBER_24_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_24_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_24_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 30);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith"];
+    assert.equal(techs.length, 29);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -10968,7 +10766,7 @@ describe("November 24 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 9, findings: 115, suggestions: 16 },
+        dayton: { techs: 8, findings: 108, suggestions: 12 },
         covington: { techs: 8, findings: 92, suggestions: 10 },
         greenville: { techs: 7, findings: 110, suggestions: 7 },
         springfield: { techs: 3, findings: 38, suggestions: 10 },
@@ -10977,7 +10775,6 @@ describe("November 24 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:jimmy-shinkle": [9.19, 0.34],
       "dayton:brayden-mapp": [9.05, 8.87],
       "dayton:cole-lozan": [9.31, 9.29],
       "dayton:chris-clark": [8.79, 7.58],
@@ -11012,9 +10809,6 @@ describe("November 24 download", () => {
     assert.equal(nate?.name, "Nathaniel Graf");
     assert.equal(nate?.shopId, "covington");
     assert.equal(techs.some((tech) => tech.id === "nate-graf"), false);
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.name, "Jimmy Shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle-full-user"), false);
     const jeff = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(
@@ -11036,7 +10830,7 @@ describe("November 24 download", () => {
 
   it("suggests the uncovered stretches and the Non-Pro reviews, and leaves Columbus and the covered Non-Pro punches off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_24_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager")),
+      NOVEMBER_24_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
     );
     assert.equal(
@@ -11044,20 +10838,6 @@ describe("November 24 download", () => {
       false,
     );
     const dayton = NOVEMBER_24_REPORTS.find((report) => report.shopId === "dayton");
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-24-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:52");
-    assert.equal(jimmyMorning?.end, "08:00");
-    assert.equal(jimmyMorning?.minutes, 68);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-91781");
-    assert.equal(
-      jimmyMorning?.recommendation?.summary,
-      "Start D-91781 QC at 6:52 AM instead of 8:00 AM. The timesheet has no service order on this stretch.",
-    );
-    const jimmyTail = dayton?.findings.find((finding) => finding.id === "2026-11-24-dayton-jimmy-shinkle-07");
-    assert.equal(jimmyTail?.start, "12:59");
-    assert.equal(jimmyTail?.end, "17:00");
-    assert.equal(jimmyTail?.minutes, 241);
-    assert.equal(jimmyTail?.recommendation?.orderId, "D-92142");
     const tanveerClean = dayton?.findings.find((finding) => finding.id === "2026-11-24-dayton-tanveer-dhaliwal-01");
     assert.equal(tanveerClean?.nonPro != null, true);
     assert.equal(tanveerClean?.start, "07:02");
@@ -11094,10 +10874,6 @@ describe("November 24 download", () => {
     assert.equal(johnCovered?.notAGap, true);
     assert.equal(johnCovered?.minutes, 141);
     assert.deepEqual(requiredDecisionFindingIds(NOVEMBER_24_REPORTS, { day: tuesdayNovember24, shopId: "dayton" }), [
-      "2026-11-24-dayton-jimmy-shinkle-01",
-      "2026-11-24-dayton-jimmy-shinkle-03",
-      "2026-11-24-dayton-jimmy-shinkle-05",
-      "2026-11-24-dayton-jimmy-shinkle-07",
       "2026-11-24-dayton-zach-spencer-06",
       "2026-11-24-dayton-brayden-mapp-03",
       "2026-11-24-dayton-tanveer-dhaliwal-01",
@@ -11283,15 +11059,15 @@ describe("November 25 download", () => {
       ["dayton", "covington", "greenville", "springfield", "columbus"],
     );
     assert.ok(NOVEMBER_25_REPORTS.every((report) => report.day === wednesdayNovember25));
-    assert.deepEqual(namesOn(NOVEMBER_25_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark", "Cody Kester", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Jimmy Shinkle", "Tanveer Dhaliwal", "Zach Spencer"]);
+    assert.deepEqual(namesOn(NOVEMBER_25_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark", "Cody Kester", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Tanveer Dhaliwal", "Zach Spencer"]);
     assert.deepEqual(namesOn(NOVEMBER_25_REPORTS, "covington"), ["Anthony Montgomery", "Cline Wirick", "Dane Shelton", "Joe Hueber", "Kody Peters", "Matthew Brookey", "Nathaniel Graf", "Oliver Todd"]);
     assert.deepEqual(namesOn(NOVEMBER_25_REPORTS, "greenville"), ["Cody Kester", "David Johnson", "Gage Wills", "Jack Eversole", "Kyle Hickman", "Paul Henry", "Seth Wogoman"]);
     assert.deepEqual(namesOn(NOVEMBER_25_REPORTS, "springfield"), ["Chris Queary", "John Spichty"]);
     assert.deepEqual(namesOn(NOVEMBER_25_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_25_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_25_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 29);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith", "Finn Todd", "Mike Wooten"];
+    assert.equal(techs.length, 28);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith", "Finn Todd", "Mike Wooten"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -11316,7 +11092,7 @@ describe("November 25 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 9, findings: 110, suggestions: 16 },
+        dayton: { techs: 8, findings: 103, suggestions: 12 },
         covington: { techs: 8, findings: 97, suggestions: 14 },
         greenville: { techs: 7, findings: 86, suggestions: 7 },
         springfield: { techs: 2, findings: 24, suggestions: 9 },
@@ -11325,7 +11101,6 @@ describe("November 25 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:jimmy-shinkle": [9.13, 0.46],
       "dayton:brayden-mapp": [9.99, 9.83],
       "dayton:cole-lozan": [9.94, 9.89],
       "dayton:chris-clark": [9.17, 7.91],
@@ -11359,9 +11134,6 @@ describe("November 25 download", () => {
     assert.equal(nate?.name, "Nathaniel Graf");
     assert.equal(nate?.shopId, "covington");
     assert.equal(techs.some((tech) => tech.id === "nate-graf"), false);
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.name, "Jimmy Shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle-full-user"), false);
     const brayden = techs.find((tech) => tech.id === "brayden-mapp");
     assert.equal(
@@ -11383,7 +11155,7 @@ describe("November 25 download", () => {
 
   it("suggests the uncovered stretches and the Non-Pro reviews, and leaves the covered cross-shop punches off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_25_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "finn-todd" || tech.id === "mike-wooten")),
+      NOVEMBER_25_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle" || tech.id === "finn-todd" || tech.id === "mike-wooten")),
       false,
     );
     assert.equal(
@@ -11391,20 +11163,6 @@ describe("November 25 download", () => {
       false,
     );
     const dayton = NOVEMBER_25_REPORTS.find((report) => report.shopId === "dayton");
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-25-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:50");
-    assert.equal(jimmyMorning?.end, "07:12");
-    assert.equal(jimmyMorning?.minutes, 22);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-90055");
-    assert.equal(
-      jimmyMorning?.recommendation?.summary,
-      "Start D-90055 QC at 6:50 AM instead of 7:12 AM. The timesheet has no service order on this stretch.",
-    );
-    const jimmyTail = dayton?.findings.find((finding) => finding.id === "2026-11-25-dayton-jimmy-shinkle-07");
-    assert.equal(jimmyTail?.start, "15:33");
-    assert.equal(jimmyTail?.end, "16:52");
-    assert.equal(jimmyTail?.minutes, 79);
-    assert.equal(jimmyTail?.recommendation?.orderId, "D-91383");
     const chrisMeeting = dayton?.findings.find((finding) => finding.id === "2026-11-25-dayton-chris-clark-01");
     assert.equal(chrisMeeting?.nonPro != null, true);
     assert.equal(chrisMeeting?.start, "06:53");
@@ -11443,10 +11201,6 @@ describe("November 25 download", () => {
     assert.equal(kyleHelp?.notAGap, true);
     assert.equal(kyleHelp?.suggested, "Covered by Non-Pro. No edit.");
     assert.deepEqual(requiredDecisionFindingIds(NOVEMBER_25_REPORTS, { day: wednesdayNovember25, shopId: "dayton" }), [
-      "2026-11-25-dayton-jimmy-shinkle-01",
-      "2026-11-25-dayton-jimmy-shinkle-03",
-      "2026-11-25-dayton-jimmy-shinkle-05",
-      "2026-11-25-dayton-jimmy-shinkle-07",
       "2026-11-25-dayton-chris-clark-01",
       "2026-11-25-dayton-chris-clark-08",
       "2026-11-25-dayton-chris-clark-10",
@@ -11638,15 +11392,15 @@ describe("November 30 download", () => {
       ["dayton", "covington", "greenville", "springfield", "columbus"],
     );
     assert.ok(NOVEMBER_30_REPORTS.every((report) => report.day === mondayNovember30));
-    assert.deepEqual(namesOn(NOVEMBER_30_REPORTS, "dayton"), ["Brayden Mapp", "Cody Kester", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Jimmy Shinkle", "Tanveer Dhaliwal", "Zach Spencer"]);
+    assert.deepEqual(namesOn(NOVEMBER_30_REPORTS, "dayton"), ["Brayden Mapp", "Cody Kester", "Colby Purvis", "Cole Lozan", "Jeff Haney", "Tanveer Dhaliwal", "Zach Spencer"]);
     assert.deepEqual(namesOn(NOVEMBER_30_REPORTS, "covington"), ["Anthony Montgomery", "Cline Wirick", "Dane Shelton", "Joe Hueber", "Matthew Brookey", "Nathaniel Graf", "Oliver Todd"]);
     assert.deepEqual(namesOn(NOVEMBER_30_REPORTS, "greenville"), ["Cody Kester", "David Johnson", "Gage Wills", "Kyle Hickman", "Paul Henry", "Seth Wogoman"]);
     assert.deepEqual(namesOn(NOVEMBER_30_REPORTS, "springfield"), ["Chris Queary", "John Spichty", "Mike Wooten"]);
     assert.deepEqual(namesOn(NOVEMBER_30_REPORTS, "columbus"), ["Chris Clark", "Derek Roby", "Griffin Davis", "Stephen Hill"]);
     assert.equal(namesOn(NOVEMBER_30_REPORTS, "mobile").length, 0);
     const techs = NOVEMBER_30_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 28);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Jacob Griffith", "Finn Todd"];
+    assert.equal(techs.length, 27);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith", "Finn Todd"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -11671,7 +11425,7 @@ describe("November 30 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 8, findings: 80, suggestions: 12 },
+        dayton: { techs: 7, findings: 71, suggestions: 7 },
         covington: { techs: 7, findings: 85, suggestions: 14 },
         greenville: { techs: 6, findings: 82, suggestions: 9 },
         springfield: { techs: 3, findings: 40, suggestions: 9 },
@@ -11680,7 +11434,6 @@ describe("November 30 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:jimmy-shinkle": [9.11, 0.52],
       "dayton:brayden-mapp": [9, 8.59],
       "dayton:colby-purvis": [9.05, 9.04],
       "dayton:cole-lozan": [10.02, 9.96],
@@ -11713,9 +11466,6 @@ describe("November 30 download", () => {
     assert.equal(nate?.name, "Nathaniel Graf");
     assert.equal(nate?.shopId, "covington");
     assert.equal(techs.some((tech) => tech.id === "nate-graf"), false);
-    const jimmy = techs.find((tech) => tech.id === "jimmy-shinkle");
-    assert.equal(jimmy?.name, "Jimmy Shinkle");
-    assert.equal(jimmy?.shopId, "dayton");
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle-full-user"), false);
     const chris = techs.find((tech) => tech.id === "chris-clark");
     assert.equal(chris?.name, "Chris Clark");
@@ -11739,7 +11489,7 @@ describe("November 30 download", () => {
 
   it("suggests the uncovered stretches and the Non-Pro reviews, and leaves the covered cross-shop punches off the suggestion list", () => {
     assert.equal(
-      NOVEMBER_30_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "finn-todd")),
+      NOVEMBER_30_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle" || tech.id === "finn-todd")),
       false,
     );
     assert.equal(
@@ -11747,20 +11497,6 @@ describe("November 30 download", () => {
       false,
     );
     const dayton = NOVEMBER_30_REPORTS.find((report) => report.shopId === "dayton");
-    const jimmyMorning = dayton?.findings.find((finding) => finding.id === "2026-11-30-dayton-jimmy-shinkle-01");
-    assert.equal(jimmyMorning?.start, "06:51");
-    assert.equal(jimmyMorning?.end, "08:38");
-    assert.equal(jimmyMorning?.minutes, 107);
-    assert.equal(jimmyMorning?.recommendation?.orderId, "D-92231");
-    assert.equal(
-      jimmyMorning?.recommendation?.summary,
-      "Start D-92231 QC at 6:51 AM instead of 8:38 AM. The timesheet has no service order on this stretch.",
-    );
-    const jimmyTail = dayton?.findings.find((finding) => finding.id === "2026-11-30-dayton-jimmy-shinkle-09");
-    assert.equal(jimmyTail?.start, "16:00");
-    assert.equal(jimmyTail?.end, "16:59");
-    assert.equal(jimmyTail?.minutes, 59);
-    assert.equal(jimmyTail?.recommendation?.orderId, "D-92100");
     const jeffMeeting = dayton?.findings.find((finding) => finding.id === "2026-11-30-dayton-jeff-haney-01");
     assert.equal(jeffMeeting?.nonPro != null, true);
     assert.equal(jeffMeeting?.start, "07:02");
@@ -11803,11 +11539,6 @@ describe("November 30 download", () => {
     assert.equal(chrisReturn?.minutes, 75);
     assert.equal(chrisReturn?.detail, "Clocked. Activity: Normal Non Pro. No service order on this punch. Clock In Comment: “drive back to dayton”.");
     assert.deepEqual(requiredDecisionFindingIds(NOVEMBER_30_REPORTS, { day: mondayNovember30, shopId: "dayton" }), [
-      "2026-11-30-dayton-jimmy-shinkle-01",
-      "2026-11-30-dayton-jimmy-shinkle-03",
-      "2026-11-30-dayton-jimmy-shinkle-05",
-      "2026-11-30-dayton-jimmy-shinkle-07",
-      "2026-11-30-dayton-jimmy-shinkle-09",
       "2026-11-30-dayton-brayden-mapp-13",
       "2026-11-30-dayton-jeff-haney-01",
       "2026-11-30-dayton-jeff-haney-05",
@@ -11998,7 +11729,7 @@ describe("December 1 download", () => {
     assert.equal(namesOn(DECEMBER_1_REPORTS, "mobile").length, 0);
     const techs = DECEMBER_1_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 25);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "John Spichty", "Finn Todd"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "John Spichty", "Finn Todd"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -12080,7 +11811,7 @@ describe("December 1 download", () => {
 
   it("suggests the uncovered stretches and the Non-Pro reviews, and leaves the covered cross-shop punches off the suggestion list", () => {
     assert.equal(
-      DECEMBER_1_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "john-spichty" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "finn-todd")),
+      DECEMBER_1_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "john-spichty" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle" || tech.id === "finn-todd")),
       false,
     );
     assert.equal(
@@ -12333,7 +12064,7 @@ describe("December 2 download", () => {
     assert.equal(namesOn(DECEMBER_2_REPORTS, "mobile").length, 0);
     const techs = DECEMBER_2_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 26);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Finn Todd"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Finn Todd"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -12416,7 +12147,7 @@ describe("December 2 download", () => {
 
   it("suggests the uncovered stretches and the Non-Pro reviews, and leaves covered Non-Pro and other shops’ punches off the suggestion list", () => {
     assert.equal(
-      DECEMBER_2_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "finn-todd")),
+      DECEMBER_2_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle" || tech.id === "finn-todd")),
       false,
     );
     assert.equal(
@@ -12677,7 +12408,7 @@ describe("December 3 download", () => {
     assert.equal(namesOn(DECEMBER_3_REPORTS, "mobile").length, 0);
     const techs = DECEMBER_3_REPORTS.flatMap((report) => report.technicians);
     assert.equal(techs.length, 27);
-    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Travis Hess", "Finn Todd"];
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Finn Todd"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
       false,
@@ -12761,7 +12492,7 @@ describe("December 3 download", () => {
 
   it("suggests the uncovered stretches and the Non-Pro reviews, and leaves the covered cross-shop punches off the suggestion list", () => {
     assert.equal(
-      DECEMBER_3_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "finn-todd")),
+      DECEMBER_3_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle" || tech.id === "finn-todd")),
       false,
     );
     assert.equal(

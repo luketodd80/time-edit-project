@@ -1,4 +1,5 @@
 import { addDays, defaultPendingDays, formatDay, formatDayShort, weekday } from "@/lib/dates";
+import { isForeman, isForemanFindingId } from "@/lib/foremen";
 import { forgotPendingNote } from "@/lib/forgot-clock-out";
 import {
   editAddsNoJobTime,
@@ -327,13 +328,16 @@ function buildCell(
   const required = requiredDecisionFindingIds(reports, { day, shopId });
   const findings = new Map(report.findings.map((finding) => [finding.id, finding]));
   const latest = latestEditsForShopDay(batches, day, shopId);
+  for (const [findingId, edit] of latest) {
+    if (isForeman(edit.techName) || isForemanFindingId(findingId)) latest.delete(findingId);
+  }
   const submitCounts = new Map<string, number>();
   const touching: FullbayEditBatch[] = [];
   let hasDecided = false;
   const decided = new Set<string>();
   for (const batch of [...batches].sort((a, b) => a.submittedAt.localeCompare(b.submittedAt) || a.id.localeCompare(b.id))) {
-    const edits = batch.edits.filter((edit) => edit.day === day && edit.shopId === shopId);
-    const decidedHere = (batch.decided ?? []).filter((item) => item.day === day && item.shopId === shopId);
+    const edits = batch.edits.filter((edit) => edit.day === day && edit.shopId === shopId && !isForeman(edit.techName) && !isForemanFindingId(edit.findingId));
+    const decidedHere = (batch.decided ?? []).filter((item) => item.day === day && item.shopId === shopId && !isForemanFindingId(item.findingId));
     if (edits.length === 0 && decidedHere.length === 0) continue;
     touching.push(batch);
     for (const edit of edits) submitCounts.set(edit.findingId, (submitCounts.get(edit.findingId) ?? 0) + 1);

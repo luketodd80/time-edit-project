@@ -127,6 +127,31 @@ describe("admin shop status", () => {
     assert.equal(shopReviewHref("greenville", "2026-10-08"), "/?shop=greenville&day=2026-10-08");
   });
 
+  it("leaves shop foremen out of shop status counts", () => {
+    const loaded = report("2026-10-06", "dayton");
+    const tech = batch("2026-10-06", "dayton", "applied", 12);
+    const foreman = batch("2026-10-06", "dayton", "failed", 40);
+    foreman.id = "foreman";
+    foreman.edits[0]!.findingId = "2026-10-06-dayton-jimmy-shinkle-01";
+    foreman.edits[0]!.techName = "Jimmy Shinkle (Full User)";
+    const cell = buildAdminPayload({
+      today,
+      start: "2026-10-06",
+      end: "2026-10-06",
+      reports: [loaded],
+      batches: [tech, foreman],
+      signoffs: [],
+      history: snapshotFromReports([loaded], [tech, foreman]),
+    }).grid.shops.find((shop) => shop.id === "dayton")?.cells.find((item) => item.day === "2026-10-06");
+    assert.equal(cell?.suggestions, 1);
+    assert.equal(cell?.accepted, 1);
+    assert.equal(cell?.applied, 1);
+    assert.equal(cell?.failed, 0);
+    assert.equal(cell?.needsCall, 0);
+    assert.equal(cell?.lines.some((line) => line.tech === "Tech One"), true);
+    assert.equal(cell?.lines.some((line) => /shinkle/i.test(line.tech)), false);
+  });
+
   it("counts only applied and already_done minutes, and drops a false gap", () => {
     const loaded = report("2026-10-06", "springfield");
     const falseGap = batch("2026-10-06", "springfield", "applied", 339);

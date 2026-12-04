@@ -5333,13 +5333,6 @@
           "addedMinutes": 0
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.18,
-          "soHours": 0.58,
-          "addedMinutes": 102
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 9.05,
@@ -5914,13 +5907,6 @@
           "addedMinutes": 5
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.33,
-          "soHours": 0.82,
-          "addedMinutes": 510
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 5.05,
@@ -6145,13 +6131,6 @@
           "addedMinutes": 24
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.19,
-          "soHours": 3.03,
-          "addedMinutes": 0
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 4.9,
@@ -6346,13 +6325,6 @@
           "clockedHours": 8.67,
           "soHours": 8.11,
           "addedMinutes": 33
-        },
-        {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.17,
-          "soHours": 1.89,
-          "addedMinutes": 128
         },
         {
           "id": "tanveer-dhaliwal",
@@ -6556,13 +6528,6 @@
           "clockedHours": 9.76,
           "soHours": 9.15,
           "addedMinutes": 18
-        },
-        {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.14,
-          "soHours": 1.29,
-          "addedMinutes": 469
         },
         {
           "id": "tanveer-dhaliwal",
@@ -6782,13 +6747,6 @@
           "addedMinutes": 19
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.13,
-          "soHours": 1.82,
-          "addedMinutes": 61
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 8.92,
@@ -6997,13 +6955,6 @@
           "clockedHours": 9.36,
           "soHours": 8.89,
           "addedMinutes": 0
-        },
-        {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 8.81,
-          "soHours": 1.12,
-          "addedMinutes": 66
         },
         {
           "id": "tanveer-dhaliwal",
@@ -7237,13 +7188,6 @@
           "addedMinutes": 4
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.11,
-          "soHours": 0.71,
-          "addedMinutes": 28
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 4.94,
@@ -7445,13 +7389,6 @@
           "clockedHours": 9.63,
           "soHours": 7.62,
           "addedMinutes": 85
-        },
-        {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.15,
-          "soHours": 1.13,
-          "addedMinutes": 43
         },
         {
           "id": "tanveer-dhaliwal",
@@ -7678,13 +7615,6 @@
           "addedMinutes": 16
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.15,
-          "soHours": 0.56,
-          "addedMinutes": 240
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 5.01,
@@ -7906,13 +7836,6 @@
           "name": "Jeff Haney",
           "clockedHours": 9.07,
           "soHours": 7.75,
-          "addedMinutes": 0
-        },
-        {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 10.22,
-          "soHours": 2.25,
           "addedMinutes": 0
         },
         {
@@ -8406,13 +8329,6 @@
           "addedMinutes": 0
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.17,
-          "soHours": 0.87,
-          "addedMinutes": 0
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 5.13,
@@ -8649,13 +8565,6 @@
           "clockedHours": 9.77,
           "soHours": 8.49,
           "addedMinutes": 77
-        },
-        {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.19,
-          "soHours": 0.34,
-          "addedMinutes": 21
         },
         {
           "id": "tanveer-dhaliwal",
@@ -8896,13 +8805,6 @@
           "addedMinutes": 1
         },
         {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.13,
-          "soHours": 0.46,
-          "addedMinutes": 22
-        },
-        {
           "id": "tanveer-dhaliwal",
           "name": "Tanveer Dhaliwal",
           "clockedHours": 5.03,
@@ -9124,13 +9026,6 @@
           "name": "Jeff Haney",
           "clockedHours": 8.72,
           "soHours": 7.81,
-          "addedMinutes": 0
-        },
-        {
-          "id": "jimmy-shinkle",
-          "name": "Jimmy Shinkle",
-          "clockedHours": 9.11,
-          "soHours": 0.52,
           "addedMinutes": 0
         },
         {
