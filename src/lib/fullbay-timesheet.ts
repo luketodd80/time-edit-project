@@ -1,3 +1,4 @@
+import { FOREMEN, isForeman, isForemanFindingId } from "@/lib/foremen";
 import { FORGOT_CLOCK_OUT_LABEL, isForgottenEnd } from "@/lib/forgot-clock-out";
 import { clockOfDay, nonProCoversSpan, pairNonProMove, parseClockOfDay } from "@/lib/move-time";
 import type { DayReport, Finding, ForgotClockOut, NonProNeighbor, NonProOrderOption, NonProReview, Recommendation, ServiceOrder, ShopId, Technician } from "@/lib/types";
@@ -55,11 +56,7 @@ import { TUESDAY_DECEMBER_1_DETAILS_CSV } from "@/lib/tuesday-december-1-details
 import { WEDNESDAY_DECEMBER_2_DETAILS_CSV } from "@/lib/wednesday-december-2-details-csv";
 import { THURSDAY_DECEMBER_3_DETAILS_CSV } from "@/lib/thursday-december-3-details-csv";
 
-/**
- * Shop foremen. They are left out of time-gap review and utilization entirely.
- * Match Fullbay employee names case-insensitively, with surrounding and repeated whitespace ignored.
- */
-export const FOREMEN = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal"] as const;
+export { FOREMEN, isForeman, isForemanFindingId };
 
 /** Shown wherever an open punch is given an end from the row's elapsed hours. */
 export const OPEN_PUNCH_NOTE = "Open punch. The end is elapsed time from the scrape, not a clock-out.";
@@ -154,11 +151,6 @@ const SUGGESTION_RULES_FROM = "2026-10-06";
 
 export function normalizePersonName(name: string): string {
   return name.trim().replace(/\s+/g, " ").toLowerCase();
-}
-
-export function isForeman(name: string): boolean {
-  const key = normalizePersonName(name);
-  return FOREMEN.some((foreman) => normalizePersonName(foreman) === key);
 }
 
 export function shopIdForTimesheetShop(shop: string): ShopId | null {
