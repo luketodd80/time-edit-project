@@ -19,6 +19,7 @@ import {
   editAddsNoJobTime,
   editIsResolved,
   findingCanBeDecided,
+  latestBatch,
   latestQueueEdit,
   rejectFailureInQueue,
   minutesPickedUp,
@@ -41,6 +42,7 @@ import { SEED } from "@/lib/seed";
 import type { Decision, ShopId } from "@/lib/types";
 
 const friday = "2026-10-02";
+const COVINGTON_DEC_3 = "6ccb6ffe-ff18-4d88-a12d-bec9a22cfc20";
 const accept: Decision = { kind: "accept", start: "", end: "" };
 const reject: Decision = { kind: "reject", start: "", end: "" };
 const override: Decision = { kind: "override", start: "14:21", end: "15:00" };
@@ -825,9 +827,107 @@ describe("wiped queue seed", () => {
       if (parsed.ok) assert.equal(parsed.value.id, id);
     }
   });
+
+  it("keeps the Covington December 3 batch that a deploy dropped", () => {
+    const queue = JSON.parse(readFileSync(join(process.cwd(), "data", "fullbay-edit-queue.seed.json"), "utf8")) as {
+      batches: FullbayEditBatch[];
+    };
+    const batch = queue.batches.find((item) => item.id === COVINGTON_DEC_3);
+    assert.ok(batch);
+    assert.equal(batch.submittedAt, "2026-12-04T13:44:35.741Z");
+    assert.equal(batch.shopId, "covington");
+    assert.deepEqual(batch.days, ["2026-12-03"]);
+    assert.deepEqual(
+      batch.edits.map((edit) => edit.findingId),
+      [
+        "2026-12-03-covington-anthony-montgomery-07",
+        "2026-12-03-covington-anthony-montgomery-10",
+        "2026-12-03-covington-cline-wirick-01",
+        "2026-12-03-covington-cline-wirick-04",
+        "2026-12-03-covington-dane-shelton-05",
+        "2026-12-03-covington-dane-shelton-13",
+        "2026-12-03-covington-dane-shelton-19",
+        "2026-12-03-covington-dane-shelton-22",
+      ],
+    );
+    assert.equal(batch.decided?.length, 8);
+    assert.ok(batch.edits.every((edit) => edit.status === "pending" && edit.appliedAt == null && edit.applyNote == null));
+    const parsed = parseStoredBatch(batch);
+    assert.equal(parsed.ok, true);
+    if (parsed.ok) assert.equal(parsed.value.id, COVINGTON_DEC_3);
+    assert.equal(latestBatch(queue.batches)?.id, COVINGTON_DEC_3);
+    assert.equal(pendingBatches(queue.batches).some((item) => item.id === COVINGTON_DEC_3), true);
+  });
 });
 
 describe("fullbay edit queue file", { concurrency: false }, () => {
+  it("serves the restored Covington December 3 batch from latest and pending, and confirms it", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "covington-dec-3-"));
+    const previousQueue = process.env.FULLBAY_EDIT_QUEUE_PATH;
+    const previousSeed = process.env.FULLBAY_EDIT_QUEUE_SEED_PATH;
+    const previousSignoff = process.env.SHOP_DAY_SIGNOFF_PATH;
+    const previousSignoffSeed = process.env.SHOP_DAY_SIGNOFF_SEED_PATH;
+    const previousDir = process.env.TSC_DATA_DIR;
+    const previousToken = process.env.FULLBAY_EDIT_QUEUE_TOKEN;
+    process.env.FULLBAY_EDIT_QUEUE_PATH = join(directory, "queue.json");
+    process.env.FULLBAY_EDIT_QUEUE_SEED_PATH = join(process.cwd(), "data", "fullbay-edit-queue.seed.json");
+    process.env.SHOP_DAY_SIGNOFF_PATH = join(directory, "signoffs.json");
+    process.env.SHOP_DAY_SIGNOFF_SEED_PATH = join(directory, "signoffs.seed.json");
+    delete process.env.TSC_DATA_DIR;
+    delete process.env.FULLBAY_EDIT_QUEUE_TOKEN;
+    writeFileSync(join(directory, "signoffs.seed.json"), `${JSON.stringify({ signoffs: [] })}\n`);
+    try {
+      const { GET: latest } = await import("@/app/api/fullbay-edits/latest/route");
+      const { GET: pending } = await import("@/app/api/fullbay-edits/pending/route");
+      const { POST: confirm } = await import("@/app/api/fullbay-edits/confirm/route");
+      const latestResponse = await latest();
+      assert.equal(latestResponse.status, 200);
+      const latestBody = (await latestResponse.json()) as { batch: FullbayEditBatch | null; batches: FullbayEditBatch[] };
+      assert.equal(latestBody.batch?.id, COVINGTON_DEC_3);
+      assert.equal(latestBody.batch?.submittedAt, "2026-12-04T13:44:35.741Z");
+      assert.equal(latestBody.batches.some((batch) => batch.id === COVINGTON_DEC_3), true);
+      const pendingResponse = await pending();
+      assert.equal(pendingResponse.status, 200);
+      const pendingBody = (await pendingResponse.json()) as { batches: FullbayEditBatch[] };
+      const queued = pendingBody.batches.find((batch) => batch.id === COVINGTON_DEC_3);
+      assert.ok(queued);
+      assert.equal(queued.shopId, "covington");
+      assert.deepEqual(queued.days, ["2026-12-03"]);
+      assert.equal(queued.edits.length, 8);
+      assert.ok(queued.edits.every((edit) => edit.status === "pending"));
+      const confirmed = await confirm(
+        new Request("http://127.0.0.1/api/fullbay-edits/confirm", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            batchId: COVINGTON_DEC_3,
+            results: [{ findingId: queued.edits[0]!.findingId, status: "applied", applyNote: "Restored batch." }],
+          }),
+        }),
+      );
+      assert.equal(confirmed.status, 200);
+      const confirmedBody = (await confirmed.json()) as { ok: boolean; batch: FullbayEditBatch };
+      assert.equal(confirmedBody.ok, true);
+      assert.equal(confirmedBody.batch.id, COVINGTON_DEC_3);
+      assert.equal(confirmedBody.batch.edits.find((edit) => edit.findingId === queued.edits[0]!.findingId)?.status, "applied");
+      assert.equal(confirmedBody.batch.edits.filter((edit) => edit.status === "pending").length, 7);
+    } finally {
+      if (previousQueue === undefined) delete process.env.FULLBAY_EDIT_QUEUE_PATH;
+      else process.env.FULLBAY_EDIT_QUEUE_PATH = previousQueue;
+      if (previousSeed === undefined) delete process.env.FULLBAY_EDIT_QUEUE_SEED_PATH;
+      else process.env.FULLBAY_EDIT_QUEUE_SEED_PATH = previousSeed;
+      if (previousSignoff === undefined) delete process.env.SHOP_DAY_SIGNOFF_PATH;
+      else process.env.SHOP_DAY_SIGNOFF_PATH = previousSignoff;
+      if (previousSignoffSeed === undefined) delete process.env.SHOP_DAY_SIGNOFF_SEED_PATH;
+      else process.env.SHOP_DAY_SIGNOFF_SEED_PATH = previousSignoffSeed;
+      if (previousDir === undefined) delete process.env.TSC_DATA_DIR;
+      else process.env.TSC_DATA_DIR = previousDir;
+      if (previousToken === undefined) delete process.env.FULLBAY_EDIT_QUEUE_TOKEN;
+      else process.env.FULLBAY_EDIT_QUEUE_TOKEN = previousToken;
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("stores a pending batch and confirms one edit", async () => {
     const directory = mkdtempSync(join(tmpdir(), "fullbay-edit-queue-"));
     const previous = process.env.FULLBAY_EDIT_QUEUE_PATH;
