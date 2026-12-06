@@ -43,6 +43,7 @@ import type { Decision, ShopId } from "@/lib/types";
 
 const friday = "2026-10-02";
 const COVINGTON_DEC_3 = "6ccb6ffe-ff18-4d88-a12d-bec9a22cfc20";
+const GREENVILLE_DEC_4 = "ac66a753-129c-496f-9836-1b164ba736d6";
 const accept: Decision = { kind: "accept", start: "", end: "" };
 const reject: Decision = { kind: "reject", start: "", end: "" };
 const override: Decision = { kind: "override", start: "14:21", end: "15:00" };
@@ -851,17 +852,26 @@ describe("wiped queue seed", () => {
       ],
     );
     assert.equal(batch.decided?.length, 8);
-    assert.ok(batch.edits.every((edit) => edit.status === "pending" && edit.appliedAt == null && edit.applyNote == null));
+    assert.ok(batch.edits.every((edit) => edit.status === "applied" && edit.appliedAt === "2026-12-04T14:03:41.979Z" && (edit.applyNote ?? "").length > 0));
     const parsed = parseStoredBatch(batch);
     assert.equal(parsed.ok, true);
     if (parsed.ok) assert.equal(parsed.value.id, COVINGTON_DEC_3);
-    assert.equal(latestBatch(queue.batches)?.id, COVINGTON_DEC_3);
-    assert.equal(pendingBatches(queue.batches).some((item) => item.id === COVINGTON_DEC_3), true);
+    assert.equal(pendingBatches(queue.batches).some((item) => item.id === COVINGTON_DEC_3), false);
+    const greenville = queue.batches.find((item) => item.id === GREENVILLE_DEC_4);
+    assert.ok(greenville);
+    assert.equal(greenville.submittedAt, "2026-12-05T10:40:58.305Z");
+    assert.equal(greenville.shopId, "greenville");
+    assert.deepEqual(greenville.days, ["2026-12-04"]);
+    assert.equal(greenville.edits.length, 10);
+    assert.equal(greenville.decided?.length, 10);
+    assert.ok(greenville.edits.every((edit) => edit.status === "applied" && edit.appliedAt === "2026-12-05T11:03:06.649Z"));
+    assert.equal(latestBatch(queue.batches)?.id, GREENVILLE_DEC_4);
+    assert.equal(pendingBatches(queue.batches).some((item) => item.id === GREENVILLE_DEC_4), false);
   });
 });
 
 describe("fullbay edit queue file", { concurrency: false }, () => {
-  it("serves the restored Covington December 3 batch from latest and pending, and confirms it", async () => {
+  it("serves the Greenville December 4 batch as latest and confirms one edit", async () => {
     const directory = mkdtempSync(join(tmpdir(), "covington-dec-3-"));
     const previousQueue = process.env.FULLBAY_EDIT_QUEUE_PATH;
     const previousSeed = process.env.FULLBAY_EDIT_QUEUE_SEED_PATH;
@@ -883,24 +893,26 @@ describe("fullbay edit queue file", { concurrency: false }, () => {
       const latestResponse = await latest();
       assert.equal(latestResponse.status, 200);
       const latestBody = (await latestResponse.json()) as { batch: FullbayEditBatch | null; batches: FullbayEditBatch[] };
-      assert.equal(latestBody.batch?.id, COVINGTON_DEC_3);
-      assert.equal(latestBody.batch?.submittedAt, "2026-12-04T13:44:35.741Z");
+      assert.equal(latestBody.batch?.id, GREENVILLE_DEC_4);
+      assert.equal(latestBody.batch?.submittedAt, "2026-12-05T10:40:58.305Z");
       assert.equal(latestBody.batches.some((batch) => batch.id === COVINGTON_DEC_3), true);
+      assert.equal(latestBody.batches.some((batch) => batch.id === GREENVILLE_DEC_4), true);
       const pendingResponse = await pending();
       assert.equal(pendingResponse.status, 200);
       const pendingBody = (await pendingResponse.json()) as { batches: FullbayEditBatch[] };
-      const queued = pendingBody.batches.find((batch) => batch.id === COVINGTON_DEC_3);
+      assert.equal(pendingBody.batches.some((batch) => batch.id === COVINGTON_DEC_3 || batch.id === GREENVILLE_DEC_4), false);
+      const queued = latestBody.batch;
       assert.ok(queued);
-      assert.equal(queued.shopId, "covington");
-      assert.deepEqual(queued.days, ["2026-12-03"]);
-      assert.equal(queued.edits.length, 8);
-      assert.ok(queued.edits.every((edit) => edit.status === "pending"));
+      assert.equal(queued.shopId, "greenville");
+      assert.deepEqual(queued.days, ["2026-12-04"]);
+      assert.equal(queued.edits.length, 10);
+      assert.ok(queued.edits.every((edit) => edit.status === "applied"));
       const confirmed = await confirm(
         new Request("http://127.0.0.1/api/fullbay-edits/confirm", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            batchId: COVINGTON_DEC_3,
+            batchId: GREENVILLE_DEC_4,
             results: [{ findingId: queued.edits[0]!.findingId, status: "applied", applyNote: "Restored batch." }],
           }),
         }),
@@ -908,9 +920,10 @@ describe("fullbay edit queue file", { concurrency: false }, () => {
       assert.equal(confirmed.status, 200);
       const confirmedBody = (await confirmed.json()) as { ok: boolean; batch: FullbayEditBatch };
       assert.equal(confirmedBody.ok, true);
-      assert.equal(confirmedBody.batch.id, COVINGTON_DEC_3);
+      assert.equal(confirmedBody.batch.id, GREENVILLE_DEC_4);
       assert.equal(confirmedBody.batch.edits.find((edit) => edit.findingId === queued.edits[0]!.findingId)?.status, "applied");
-      assert.equal(confirmedBody.batch.edits.filter((edit) => edit.status === "pending").length, 7);
+      assert.equal(confirmedBody.batch.edits.find((edit) => edit.findingId === queued.edits[0]!.findingId)?.applyNote, "Restored batch.");
+      assert.equal(confirmedBody.batch.edits.filter((edit) => edit.status === "pending").length, 0);
     } finally {
       if (previousQueue === undefined) delete process.env.FULLBAY_EDIT_QUEUE_PATH;
       else process.env.FULLBAY_EDIT_QUEUE_PATH = previousQueue;
