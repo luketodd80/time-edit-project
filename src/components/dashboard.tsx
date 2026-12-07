@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { editsForSubmit, findingCanBeDecided, latestQueueEdit, lineRevealFocusId, queueRequestForSubmit, shopDayLock, signoffApplyBlock, signoffLineBlocks, submitRefusal, suggestionsNeedingDecision, type FullbayEditBatch, type ManagerCall, type RecordedSignoff } from "@/lib/fullbay-edit-queue";
 import { shopDayNeedsCall } from "@/lib/manager-decision";
 import { applyMoveTimeLeftovers, decisionsWithoutStaleMoveTime, isReopenedMoveTimeFinding, withoutStaleMoveTimeEdits } from "@/lib/move-time";
-import { attest, buildPlan, buildSubmission, filterReports, markDone, shopsInScope, signoffKey, submissionFingerprint, submitBlockers } from "@/lib/review";
+import { attest, buildPlan, buildSubmission, filterReports, markDone, mergeServerSignoffs, shopsInScope, signoffKey, submissionFingerprint, submitBlockers } from "@/lib/review";
 import { updateReview, useReviewSnapshot } from "@/lib/review-store";
 import { SEED } from "@/lib/seed";
 import type { Decision, Finding, ShopFilter, ShopId, Signoff, ViewId } from "@/lib/types";
@@ -89,15 +89,8 @@ export function Dashboard() {
   useEffect(() => {
     if (!serverSignoffs) return;
     updateReview((current) => {
-      let changed = false;
-      const signoffs = { ...current.signoffs };
-      for (const item of serverSignoffs) {
-        const key = signoffKey(item.day, item.shopId);
-        if (signoffs[key]?.doneAt) continue;
-        signoffs[key] = item.note ? { attested: true, doneAt: item.doneAt, note: item.note } : { attested: true, doneAt: item.doneAt };
-        changed = true;
-      }
-      return changed ? { ...current, signoffs } : current;
+      const signoffs = mergeServerSignoffs(current.signoffs, serverSignoffs);
+      return signoffs === current.signoffs ? current : { ...current, signoffs };
     });
   }, [serverSignoffs]);
 

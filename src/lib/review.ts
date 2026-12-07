@@ -31,6 +31,32 @@ export function signoffKey(day: string, shopId: ShopId): string {
   return `${day}|${shopId}`;
 }
 
+/**
+ * Copies server sign-offs into the browser review.
+ * A local done flag that the server no longer has is dropped, so a reopened shop day is open again.
+ */
+export function mergeServerSignoffs(
+  local: Record<string, Signoff>,
+  server: { day: string; shopId: ShopId; doneAt: string; note?: string | null }[],
+): Record<string, Signoff> {
+  const serverKeys = new Set(server.map((item) => signoffKey(item.day, item.shopId)));
+  let changed = false;
+  const signoffs: Record<string, Signoff> = { ...local };
+  for (const [key, value] of Object.entries(signoffs)) {
+    if (!value.doneAt || serverKeys.has(key)) continue;
+    delete signoffs[key];
+    changed = true;
+  }
+  for (const item of server) {
+    const key = signoffKey(item.day, item.shopId);
+    if (signoffs[key]?.doneAt) continue;
+    const note = typeof item.note === "string" && item.note.trim().length > 0 ? item.note.trim() : null;
+    signoffs[key] = note ? { attested: true, doneAt: item.doneAt, note } : { attested: true, doneAt: item.doneAt };
+    changed = true;
+  }
+  return changed ? signoffs : local;
+}
+
 export type DayChipTone = "done" | "due" | "open";
 
 /**
