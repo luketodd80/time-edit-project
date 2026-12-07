@@ -9871,8 +9871,8 @@
         {
           "id": "brayden-mapp",
           "name": "Brayden Mapp",
-          "clockedHours": 0,
-          "soHours": 8.02,
+          "clockedHours": 9.22,
+          "soHours": 9.12,
           "addedMinutes": 0
         },
         {
@@ -10029,13 +10029,6 @@
       "shopId": "dayton",
       "queueCovered": false,
       "techs": [
-        {
-          "id": "brayden-mapp",
-          "name": "Brayden Mapp",
-          "clockedHours": 24,
-          "soHours": 0,
-          "addedMinutes": 0
-        },
         {
           "id": "chris-clark",
           "name": "Chris Clark",

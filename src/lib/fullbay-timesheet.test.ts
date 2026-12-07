@@ -12662,7 +12662,17 @@ describe("December 4 download", () => {
     const overnight = file.rows.filter((record) => record.clock_out.includes("12/5/2026") || record.clock_in.includes("12/5/2026"));
     assert.deepEqual(
       overnight.map((record) => `${record.employee}|${record.hours}`),
-      ["Travis Hess|24", "Jacob Griffith|24", "Brayden Mapp|18.19", "Brayden Mapp|10.03"],
+      ["Travis Hess|24", "Jacob Griffith|24"],
+    );
+    const brayden = file.rows.filter((record) => record.employee === "Brayden Mapp");
+    assert.equal(brayden.length, 7);
+    assert.equal(brayden[0]?.clock_in, "5:48:28AM 12/4/2026");
+    assert.equal(brayden[0]?.clock_out, "3:01:30PM 12/4/2026");
+    assert.equal(brayden[0]?.hours, 9.22);
+    assert.equal(brayden.filter((record) => record.so_complaint === "").length, 1);
+    assert.equal(
+      brayden.some((record) => record.clock_out.includes("12/5/2026") || record.hours >= 14),
+      false,
     );
     const absent = ["James Benedict", "Isaac Stockslager", "Jimmy Shinkle (Full User)", "Griffin Davis", "Finn Todd", "Nate Graf"];
     assert.equal(
@@ -12783,7 +12793,7 @@ describe("December 4 download", () => {
     );
     assert.deepEqual(
       techs.filter((tech) => tech.clockedHours >= 14).map((tech) => `${tech.shopId}:${tech.id}`),
-      ["dayton:brayden-mapp"],
+      [],
     );
     assert.deepEqual(
       techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
@@ -12801,7 +12811,7 @@ describe("December 4 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 6, findings: 64, suggestions: 9 },
+        dayton: { techs: 6, findings: 63, suggestions: 8 },
         covington: { techs: 8, findings: 80, suggestions: 9 },
         greenville: { techs: 7, findings: 82, suggestions: 10 },
         springfield: { techs: 3, findings: 26, suggestions: 3 },
@@ -12810,7 +12820,7 @@ describe("December 4 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [18.19, 18.05],
+      "dayton:brayden-mapp": [9.22, 9.12],
       "dayton:cole-lozan": [6.9, 6.85],
       "dayton:jeff-haney": [9.53, 8.8],
       "dayton:zach-spencer": [8.94, 8.91],
@@ -12841,24 +12851,22 @@ describe("December 4 download", () => {
     const brayden = techs.find((tech) => tech.id === "brayden-mapp");
     assert.equal(brayden?.name, "Brayden Mapp");
     assert.equal(brayden?.shopId, "dayton");
-    assert.equal(
-      techs.every((tech) => tech.clockedHours <= (brayden?.clockedHours ?? 0)),
-      true,
-    );
+    assert.equal(brayden?.clockedHours, 9.22);
+    assert.equal(brayden?.soHours, 9.12);
     assert.equal(
       DECEMBER_4_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
     );
     assert.equal(
       DECEMBER_4_REPORTS.flatMap((report) => report.findings).filter((finding) => finding.forgotClockOut).length,
-      1,
+      0,
     );
     const duplicated = techs.map((tech) => tech.name).filter((name, index, all) => all.indexOf(name) !== index);
     assert.deepEqual(duplicated, []);
     assertReportShape(DECEMBER_4_REPORTS);
   });
 
-  it("suggests the uncovered stretches and the Non-Pro reviews, and flags Brayden Mapp’s midnight auto clock-out without an evening gap", () => {
+  it("suggests the uncovered stretches and the Non-Pro reviews, and keeps Brayden Mapp inside his corrected Friday clock-out", () => {
     assert.equal(
       DECEMBER_4_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle" || tech.id === "finn-todd")),
       false,
@@ -12910,50 +12918,41 @@ describe("December 4 download", () => {
     assert.equal(tanveerClean?.detail, "Clocked. Activity: Normal Non Pro. No service order on this punch. Clock In Comment: “shop clean”.");
     const braydenGap = dayton?.findings.find((finding) => finding.id === "2026-12-04-dayton-brayden-mapp-04");
     assert.equal(braydenGap?.start, "11:37");
-    assert.equal(braydenGap?.end, "11:42");
-    assert.equal(braydenGap?.minutes, 5);
+    assert.equal(braydenGap?.end, "11:38");
+    assert.equal(braydenGap?.minutes, 1);
     assert.equal(braydenGap?.recommendation?.orderId, "D-91454");
-    const kingPins = dayton?.findings.find((finding) => finding.id === "2026-12-04-dayton-brayden-mapp-08");
+    assert.equal(
+      braydenGap?.recommendation?.summary,
+      "Start D-91454 Replace Steer TPMS sensor ... at 11:37 AM instead of 11:38 AM. The timesheet has no service order on this stretch.",
+    );
+    const kingPins = dayton?.findings.find((finding) => finding.id === "2026-12-04-dayton-brayden-mapp-07");
     assert.equal(kingPins?.start, "13:58");
-    assert.equal(kingPins?.end, "23:59");
+    assert.equal(kingPins?.end, "15:00");
     assert.equal(kingPins?.minutes, 0);
     assert.equal(kingPins?.suggested, "Leave as is.");
     assert.equal(kingPins?.recommendation, null);
     assert.equal(kingPins?.detail, "D-90154 / Replace king pins.");
-    const forgot = dayton?.findings.find((finding) => finding.id === "2026-12-04-dayton-brayden-mapp-09");
-    assert.equal(forgot?.suggested, "Likely forgot to clock out");
-    assert.equal(forgot?.start, "05:48");
-    assert.equal(forgot?.end, "23:59");
-    assert.equal(forgot?.minutes, 0);
-    assert.equal(forgot?.recommendation, null);
-    assert.equal(forgot?.forgotClockOut?.suggestedEnd, "13:57");
-    assert.equal(forgot?.forgotClockOut?.shift?.late, true);
-    assert.equal(forgot?.forgotClockOut?.shift?.clockIn, "05:48");
-    assert.equal(forgot?.forgotClockOut?.shift?.clockOut, "23:59");
-    assert.equal(forgot?.forgotClockOut?.shift?.hours, 18.19);
-    assert.equal(forgot?.forgotClockOut?.order?.orderId, "D-90154");
-    assert.equal(forgot?.forgotClockOut?.order?.work, "Replace king pins");
-    assert.equal(forgot?.forgotClockOut?.order?.clockIn, "13:58");
-    assert.equal(forgot?.forgotClockOut?.order?.clockOut, "23:59");
-    assert.equal(forgot?.forgotClockOut?.order?.hours, 10.03);
-    assert.equal(forgot?.forgotClockOut?.order?.late, true);
+    const braydenTail = dayton?.findings.find((finding) => finding.id === "2026-12-04-dayton-brayden-mapp-08");
+    assert.equal(braydenTail?.start, "15:00");
+    assert.equal(braydenTail?.end, "15:02");
+    assert.equal(braydenTail?.minutes, 2);
+    assert.equal(braydenTail?.recommendation?.orderId, "D-90154");
     assert.equal(
-      forgot?.detail,
-      "Likely forgot to clock out. The shift clocks out at 11:59 PM (18.19 h). D-90154 / Replace king pins ends at 11:59 PM (10.03 h). Fullbay runs a forgotten punch out to about 11:59 PM. Last other punch ended at 1:57 PM.",
+      braydenTail?.recommendation?.summary,
+      "Keep D-90154 Replace king pins until 3:02 PM. The timesheet has no service order on this stretch.",
     );
     assert.equal(
-      dayton?.findings.some((finding) => finding.techId === "brayden-mapp" && finding.recommendation != null && finding.end === "23:59"),
+      dayton?.findings.some((finding) => finding.techId === "brayden-mapp" && (finding.forgotClockOut != null || finding.end === "23:59")),
       false,
     );
     const brayden = dayton?.technicians.find((tech) => tech.id === "brayden-mapp");
     assert.ok(dayton);
     assert.ok(brayden);
-    assert.ok(forgot?.forgotClockOut);
     const pending = countedHoursForTech(dayton, brayden, {});
-    assert.equal(pending.clockedHours, 0);
-    assert.equal(pending.soHours, 8.02);
-    assert.equal(pending.pendingClockedHours, 18.19);
-    assert.equal(pending.pendingSoHours, 10.03);
+    assert.equal(pending.clockedHours, 9.22);
+    assert.equal(pending.soHours, 9.12);
+    assert.equal(pending.pendingClockedHours, 0);
+    assert.equal(pending.pendingSoHours, 0);
     const covington = DECEMBER_4_REPORTS.find((report) => report.shopId === "covington");
     const kodyMeeting = covington?.findings.find((finding) => finding.id === "2026-12-04-covington-kody-peters-01");
     assert.equal(kodyMeeting?.nonPro != null, true);
@@ -12992,8 +12991,7 @@ describe("December 4 download", () => {
     assert.equal(chrisReturn?.detail, "Clocked. Activity: Normal Non Pro. No service order on this punch. Clock In Comment: “drive back to dayton”.");
     assert.deepEqual(requiredDecisionFindingIds(DECEMBER_4_REPORTS, { day: fridayDecember4, shopId: "dayton" }), [
       "2026-12-04-dayton-brayden-mapp-04",
-      "2026-12-04-dayton-brayden-mapp-06",
-      "2026-12-04-dayton-brayden-mapp-09",
+      "2026-12-04-dayton-brayden-mapp-08",
       "2026-12-04-dayton-cole-lozan-08",
       "2026-12-04-dayton-jeff-haney-01",
       "2026-12-04-dayton-jeff-haney-05",
@@ -13043,10 +13041,10 @@ describe("December 5 download", () => {
     assert.equal(csv, SATURDAY_DECEMBER_5_DETAILS_CSV);
     const file = parseDetailsListCsv(csv, saturdayDecember5);
     assert.equal(file.date, saturdayDecember5);
-    assert.equal(file.rows.length, 44);
+    assert.equal(file.rows.length, 42);
     const byShop = new Map<string, number>();
     for (const record of file.rows) byShop.set(record.shop, (byShop.get(record.shop) ?? 0) + 1);
-    assert.equal(byShop.get("The Service Company - Dayton (D)"), 6);
+    assert.equal(byShop.get("The Service Company - Dayton (D)"), 4);
     assert.equal(byShop.get("The Service Company - Covington (C)"), 21);
     assert.equal(byShop.get("The Service Company - Greenville (G)"), 16);
     assert.equal(byShop.get("The Service Company - Columbus (CL)"), 1);
@@ -13068,16 +13066,11 @@ describe("December 5 download", () => {
     assert.equal(jacob[0]?.clock_in_activity, "Inactive");
     assert.equal(jacob[0]?.so_complaint, "");
     assert.ok(jacob[0]?.shop.includes("Dayton"));
-    const brayden = file.rows.filter((record) => record.employee === "Brayden Mapp");
-    assert.equal(brayden.length, 2);
-    assert.equal(brayden[0]?.so_complaint, "");
-    assert.equal(brayden[0]?.hours, 24);
-    assert.equal(brayden[1]?.hours, 24);
-    assert.ok(brayden[1]?.so_complaint.startsWith("D-90154"));
+    assert.equal(file.rows.some((record) => record.employee === "Brayden Mapp"), false);
     const overnight = file.rows.filter((record) => record.clock_out.includes("12/6/2026") || record.clock_in.includes("12/6/2026"));
     assert.deepEqual(
       overnight.map((record) => `${record.employee}|${record.hours}`),
-      ["Brayden Mapp|24", "Brayden Mapp|24", "Travis Hess|24", "Jacob Griffith|24"],
+      ["Travis Hess|24", "Jacob Griffith|24"],
     );
     const absent = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Jimmy Shinkle (Full User)", "Griffin Davis", "Finn Todd"];
     assert.equal(
@@ -13174,14 +13167,14 @@ describe("December 5 download", () => {
       ["dayton", "covington", "greenville"],
     );
     assert.ok(DECEMBER_5_REPORTS.every((report) => report.day === saturdayDecember5));
-    assert.deepEqual(namesOn(DECEMBER_5_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark"]);
+    assert.deepEqual(namesOn(DECEMBER_5_REPORTS, "dayton"), ["Chris Clark"]);
     assert.deepEqual(namesOn(DECEMBER_5_REPORTS, "covington"), ["Cline Wirick", "Kody Peters", "Matthew Brookey"]);
     assert.deepEqual(namesOn(DECEMBER_5_REPORTS, "greenville"), ["Cody Kester", "David Johnson", "Kyle Hickman"]);
     assert.equal(namesOn(DECEMBER_5_REPORTS, "springfield").length, 0);
     assert.equal(namesOn(DECEMBER_5_REPORTS, "columbus").length, 0);
     assert.equal(namesOn(DECEMBER_5_REPORTS, "mobile").length, 0);
     const techs = DECEMBER_5_REPORTS.flatMap((report) => report.technicians);
-    assert.equal(techs.length, 8);
+    assert.equal(techs.length, 7);
     const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith", "Finn Todd"];
     assert.equal(
       techs.some((tech) => dropped.includes(tech.name)),
@@ -13189,7 +13182,7 @@ describe("December 5 download", () => {
     );
     assert.deepEqual(
       techs.filter((tech) => tech.clockedHours >= 14).map((tech) => `${tech.shopId}:${tech.id}`),
-      ["dayton:brayden-mapp"],
+      [],
     );
     assert.deepEqual(
       techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
@@ -13207,14 +13200,13 @@ describe("December 5 download", () => {
         ]),
       ),
       {
-        dayton: { techs: 2, findings: 5, suggestions: 1 },
+        dayton: { techs: 1, findings: 3, suggestions: 0 },
         covington: { techs: 3, findings: 21, suggestions: 4 },
         greenville: { techs: 3, findings: 14, suggestions: 1 },
       },
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [24, 24],
       "dayton:chris-clark": [1.62, 1.62],
       "covington:kody-peters": [5.76, 5.76],
       "covington:cline-wirick": [5.11, 5.09],
@@ -13229,14 +13221,14 @@ describe("December 5 download", () => {
     );
     assert.equal(
       DECEMBER_5_REPORTS.flatMap((report) => report.findings).filter((finding) => finding.forgotClockOut).length,
-      1,
+      0,
     );
     const duplicated = techs.map((tech) => tech.name).filter((name, index, all) => all.indexOf(name) !== index);
     assert.deepEqual(duplicated, []);
     assertReportShape(DECEMBER_5_REPORTS);
   });
 
-  it("keeps Brayden Mapp’s midnight service-order row as a forgot-to-clock-out flag and puts Chris Clark’s Dayton orders on Dayton", () => {
+  it("leaves Brayden Mapp off Saturday after the open punch was closed and puts Chris Clark’s Dayton orders on Dayton", () => {
     assert.equal(
       DECEMBER_5_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
@@ -13250,45 +13242,10 @@ describe("December 5 download", () => {
       false,
     );
     const dayton = DECEMBER_5_REPORTS.find((report) => report.shopId === "dayton");
-    const kingPins = dayton?.findings.find((finding) => finding.id === "2026-12-05-dayton-brayden-mapp-01");
-    assert.equal(kingPins?.start, "00:00");
-    assert.equal(kingPins?.end, "23:59");
-    assert.equal(kingPins?.minutes, 0);
-    assert.equal(kingPins?.suggested, "Leave as is.");
-    assert.equal(kingPins?.recommendation, null);
-    assert.equal(kingPins?.detail, "D-90154 / Replace king pins.");
-    const forgot = dayton?.findings.find((finding) => finding.id === "2026-12-05-dayton-brayden-mapp-02");
-    assert.equal(forgot?.suggested, "Likely forgot to clock out");
-    assert.equal(forgot?.start, "00:00");
-    assert.equal(forgot?.end, "23:59");
-    assert.equal(forgot?.minutes, 0);
-    assert.equal(forgot?.recommendation, null);
-    assert.equal(forgot?.forgotClockOut?.suggestedEnd, "");
-    assert.equal(forgot?.forgotClockOut?.shift, null);
-    assert.equal(forgot?.forgotClockOut?.order?.orderId, "D-90154");
-    assert.equal(forgot?.forgotClockOut?.order?.work, "Replace king pins");
-    assert.equal(forgot?.forgotClockOut?.order?.clockIn, "00:00");
-    assert.equal(forgot?.forgotClockOut?.order?.clockOut, "23:59");
-    assert.equal(forgot?.forgotClockOut?.order?.hours, 24);
-    assert.equal(forgot?.forgotClockOut?.order?.late, true);
-    assert.equal(
-      forgot?.detail,
-      "Likely forgot to clock out. D-90154 / Replace king pins ends at 11:59 PM (24.00 h). Fullbay runs a forgotten punch out to about 11:59 PM.",
-    );
-    assert.equal(
-      dayton?.findings.some((finding) => finding.techId === "brayden-mapp" && finding.recommendation != null),
-      false,
-    );
-    const brayden = dayton?.technicians.find((tech) => tech.id === "brayden-mapp");
     assert.ok(dayton);
-    assert.ok(brayden);
-    assert.ok(forgot?.forgotClockOut);
-    const pending = countedHoursForTech(dayton, brayden, {});
-    assert.equal(pending.clockedHours, 24);
-    assert.equal(pending.soHours, 0);
-    assert.equal(pending.pendingClockedHours, 0);
-    assert.equal(pending.pendingSoHours, 24);
-    const chris = dayton?.technicians.find((tech) => tech.id === "chris-clark");
+    assert.equal(dayton.technicians.some((tech) => tech.id === "brayden-mapp"), false);
+    assert.equal(dayton.findings.some((finding) => finding.techId === "brayden-mapp"), false);
+    const chris = dayton.technicians.find((tech) => tech.id === "chris-clark");
     assert.equal(chris?.clockedHours, 1.62);
     assert.equal(chris?.soHours, 1.62);
     assert.equal(chris?.foreignCoveredHours, undefined);
@@ -13315,9 +13272,7 @@ describe("December 5 download", () => {
       davidGap?.recommendation?.summary,
       "Start G-92461 Service Call to Arcanum S ... at 6:49 AM instead of 6:50 AM. The timesheet has no service order on this stretch.",
     );
-    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_5_REPORTS, { day: saturdayDecember5, shopId: "dayton" }), [
-      "2026-12-05-dayton-brayden-mapp-02",
-    ]);
+    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_5_REPORTS, { day: saturdayDecember5, shopId: "dayton" }), []);
     assert.deepEqual(requiredDecisionFindingIds(DECEMBER_5_REPORTS, { day: saturdayDecember5, shopId: "covington" }), [
       "2026-12-05-covington-matthew-brookey-01",
       "2026-12-05-covington-matthew-brookey-03",
