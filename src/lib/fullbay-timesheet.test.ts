@@ -13292,7 +13292,7 @@ describe("December 5 download", () => {
 });
 
 describe("December 7 download", () => {
-  it("keeps the Monday December 7 Details List download, including the midnight placeholders and Gage Wills’s open punch", () => {
+  it("keeps the Monday December 7 Details List download, including the midnight placeholders, with Gage Wills clocked out", () => {
     const csv = readFileSync("data/fullbay-timesheets/timesheets-download-2026-12-07.csv", "utf8");
     assert.equal(csv, MONDAY_DECEMBER_7_DETAILS_CSV);
     const file = parseDetailsListCsv(csv, mondayDecember7);
@@ -13325,19 +13325,19 @@ describe("December 7 download", () => {
     const gage = file.rows.filter((record) => record.employee === "Gage Wills");
     assert.equal(gage.length, 19);
     const gageShift = gage.find((record) => record.clock_in === "12:43:00PM 12/7/2026");
-    assert.equal(gageShift?.clock_out, "12:00:00AM 12/8/2026");
-    assert.equal(gageShift?.hours, 11.28);
+    assert.equal(gageShift?.clock_out, "5:00:50PM 12/7/2026");
+    assert.equal(gageShift?.hours, 4.3);
     assert.equal(gageShift?.so_complaint, "");
     assert.equal(gageShift?.open_punch, false);
     const gageOrder = gage.find((record) => record.clock_in === "3:09:24PM 12/7/2026");
-    assert.equal(gageOrder?.clock_out, "12:00:00AM 12/8/2026");
-    assert.equal(gageOrder?.hours, 8.84);
+    assert.equal(gageOrder?.clock_out, "5:00:46PM 12/7/2026");
+    assert.equal(gageOrder?.hours, 1.86);
     assert.equal(gageOrder?.open_punch, false);
     assert.match(gageOrder?.so_complaint ?? "", /^G-92199 /);
     const overnight = file.rows.filter((record) => record.clock_out.includes("12/8/2026") || record.clock_in.includes("12/8/2026"));
     assert.deepEqual(
       overnight.map((record) => `${record.employee}|${record.hours}`),
-      ["Travis Hess|24", "Jacob Griffith|24", "Gage Wills|11.28", "Gage Wills|8.84"],
+      ["Travis Hess|24", "Jacob Griffith|24"],
     );
     const absent = ["Isaac Stockslager", "Jimmy Shinkle (Full User)", "Finn Todd", "Chris Clark", "Cole Lozan", "Kody Peters"];
     assert.equal(
@@ -13454,7 +13454,7 @@ describe("December 7 download", () => {
     );
     assert.deepEqual(
       techs.filter((tech) => tech.clockedHours >= 14).map((tech) => `${tech.shopId}:${tech.id}`),
-      ["greenville:gage-wills"],
+      [],
     );
     assert.deepEqual(
       techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
@@ -13474,7 +13474,7 @@ describe("December 7 download", () => {
       {
         dayton: { techs: 5, findings: 54, suggestions: 7 },
         covington: { techs: 7, findings: 82, suggestions: 9 },
-        greenville: { techs: 7, findings: 100, suggestions: 13 },
+        greenville: { techs: 7, findings: 99, suggestions: 12 },
         springfield: { techs: 3, findings: 25, suggestions: 5 },
         columbus: { techs: 3, findings: 29, suggestions: 3 },
       },
@@ -13497,7 +13497,7 @@ describe("December 7 download", () => {
       "greenville:kyle-hickman": [4.55, 4.54],
       "greenville:david-johnson": [9.01, 8.98],
       "greenville:jack-eversole": [9.1, 8.55],
-      "greenville:gage-wills": [16.02, 15.69],
+      "greenville:gage-wills": [9.04, 8.71],
       "greenville:cody-kester": [9.13, 9.09],
       "greenville:paul-henry": [6.29, 3.09],
       "springfield:chris-queary": [10.01, 9.47],
@@ -13513,14 +13513,14 @@ describe("December 7 download", () => {
     );
     assert.equal(
       DECEMBER_7_REPORTS.flatMap((report) => report.findings).filter((finding) => finding.forgotClockOut).length,
-      1,
+      0,
     );
     const duplicated = techs.map((tech) => tech.name).filter((name, index, all) => all.indexOf(name) !== index);
     assert.deepEqual(duplicated, []);
     assertReportShape(DECEMBER_7_REPORTS);
   });
 
-  it("flags Gage Wills’s midnight punch and lists the uncovered stretches", () => {
+  it("does not flag Gage Wills for a forgotten clock-out and lists the uncovered stretches", () => {
     assert.equal(
       DECEMBER_7_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle")),
       false,
@@ -13534,26 +13534,19 @@ describe("December 7 download", () => {
       false,
     );
     const greenville = DECEMBER_7_REPORTS.find((report) => report.shopId === "greenville");
-    const gageFlag = greenville?.findings.find((finding) => finding.id === "2026-12-07-greenville-gage-wills-18");
-    assert.equal(gageFlag?.start, "12:43");
-    assert.equal(gageFlag?.end, "23:59");
-    assert.equal(gageFlag?.forgotClockOut?.suggestedEnd, "15:09");
-    assert.equal(gageFlag?.forgotClockOut?.shift?.clockIn, "12:43");
-    assert.equal(gageFlag?.forgotClockOut?.shift?.clockOut, "23:59");
-    assert.equal(gageFlag?.forgotClockOut?.shift?.hours, 11.28);
-    assert.equal(gageFlag?.forgotClockOut?.shift?.late, true);
-    assert.equal(gageFlag?.forgotClockOut?.order?.orderId, "G-92199");
-    assert.equal(gageFlag?.forgotClockOut?.order?.clockIn, "15:09");
-    assert.equal(gageFlag?.forgotClockOut?.order?.clockOut, "23:59");
-    assert.equal(gageFlag?.forgotClockOut?.order?.hours, 8.84);
-    assert.equal(gageFlag?.forgotClockOut?.order?.late, true);
+    assert.equal(
+      greenville?.findings.some((finding) => finding.techId === "gage-wills" && (finding.forgotClockOut || finding.detail.includes(OPEN_PUNCH_NOTE))),
+      false,
+    );
     const gage = greenville?.technicians.find((tech) => tech.id === "gage-wills");
     assert.ok(gage);
+    assert.equal(gage.clockedHours, 9.04);
+    assert.equal(gage.soHours, 8.71);
     assert.deepEqual(countedHoursForTech(greenville!, gage, {}), {
-      clockedHours: 4.74,
-      soHours: 6.85,
-      pendingClockedHours: 11.28,
-      pendingSoHours: 8.84,
+      clockedHours: 9.04,
+      soHours: 8.71,
+      pendingClockedHours: 0,
+      pendingSoHours: 0,
     });
     assert.deepEqual(requiredDecisionFindingIds(DECEMBER_7_REPORTS, { day: mondayDecember7, shopId: "dayton" }), [
       "2026-12-07-dayton-jeff-haney-01",
@@ -13584,7 +13577,6 @@ describe("December 7 download", () => {
       "2026-12-07-greenville-jack-eversole-01",
       "2026-12-07-greenville-jack-eversole-09",
       "2026-12-07-greenville-jack-eversole-11",
-      "2026-12-07-greenville-gage-wills-18",
       "2026-12-07-greenville-paul-henry-01",
       "2026-12-07-greenville-paul-henry-03",
       "2026-12-07-greenville-paul-henry-07",
