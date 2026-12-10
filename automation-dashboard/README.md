@@ -64,7 +64,7 @@ Everything that has to survive a restart lives under `DATA_DIR`:
 - `month_end_2026.csv` — latest sheet snapshot
 - `month_end_registry.json` — task identity, the permanent id (`ME-001`, …), standing notes, per-file notes, added file requirements, manual month status (Done / In progress / Skipped / Not started), the automation badge on each task (Manual / Run Now- Ready / New), which week groups are collapsed, which new lines have had the link suggestion dismissed, the captions for history files, and the sheet write-back queue
 - `uploads/` — files attached to Run Now
-- `attachments/` — PNG, JPEG, and PDF files on a task's month history (10 MB each)
+- `attachments/` — PNG, JPEG, PDF, XLSX, and CSV files on a task's month history (10 MB each)
 - `sheet_snapshots/` — each snapshot a bot posts
 - `settings.json` — Sync webhook URL and key (mode `0600`). The API returns the URL and a masked key, never the full key
 - `vehicle_lease.json` and `vehicle_lease/` — fleet registry, ignored units, journal settings, and each month's JE CSV, fleet-report PDF, and detail CSV
@@ -236,7 +236,9 @@ curl -s -X POST "$BASE/api/ingest/month-end/link/dismiss" \
 
 `POST /api/ingest/month-end/attachment`
 
-Sends one PNG, JPEG, or PDF for a task and a month (`2026-10`). A task-month can hold several files. Each file is at most 10 MB. The bytes have to match the type. The file is stored under `DATA_DIR`. A PNG or JPEG shows as a thumbnail in that month's history entry on the Month-End tab; click it to open the image full size. A PDF shows as a file chip that opens in a new tab. **Delete** on the chip removes that file. The file URL works for a logged-in session only.
+Sends one PNG, JPEG, or PDF for a task and a month (`2026-10`). A task-month can hold several files. Each file is at most 10 MB. The bytes have to match the type. The file is stored under `DATA_DIR`. A PNG or JPEG shows as a thumbnail in that month's history entry on the Month-End tab; click it to open the image full size. A PDF, XLSX, or CSV shows as a file chip. **Delete** on the chip removes that file. The file URL works for a logged-in session only.
+
+The Month-End tab also has an **Attach file** button on each task's month history (optional caption). That upload is signed in with the dashboard session, not the ingest token, and it writes through the same store. It accepts PDF, PNG, JPEG, XLSX, and CSV, still at most 10 MB. The route is `POST /api/monthend/attachments` with form fields `id` (or `key`), `month` (`2026-10`), `file`, and optional `caption`.
 
 ```bash
 curl -s -X POST "$BASE/api/ingest/month-end/attachment" \

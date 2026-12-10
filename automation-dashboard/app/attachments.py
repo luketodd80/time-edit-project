@@ -1,20 +1,31 @@
-"""PNG, JPEG, and PDF attachments for one month of a month-end task.
+"""Files for one month of a month-end task.
 
 Files live under DATA_DIR/attachments. The registry keeps the caption and the
 relative path. Files are served only to a logged-in session.
+
+The bot ingest endpoint accepts PNG, JPEG, and PDF. The signed-in dashboard
+upload accepts those plus XLSX and CSV. Both write through add_attachment.
 """
+import io
 import os
 import re
 import uuid
+import zipfile
 from pathlib import Path
 
 from app.clock import now
 
 MAX_BYTES = 10 * 1024 * 1024
+_REQUEST_SLACK = 256 * 1024
 _MONTH = re.compile(r"^(\d{4})-(\d{2})$")
-_FILE = re.compile(r"^attachments/[a-f0-9]{32}\.(png|jpg|pdf)$")
+_FILE = re.compile(r"^attachments/[a-f0-9]{32}\.(png|jpg|pdf|xlsx|csv)$")
 _KIND = "file must be a PNG, JPEG, or PDF"
+_KIND_DASH = "File must be a PDF, PNG, JPEG, XLSX, or CSV."
+_INGEST_EXT = {"png", "jpg", "pdf"}
+_DASH_EXT = {"png", "jpg", "pdf", "xlsx", "csv"}
 _ID = re.compile(r"^[a-f0-9]{32}$")
+_XLSX_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+_CSV_TYPES = {"text/csv", "application/csv", "text/comma-separated-values"}
 
 
 def parse_month(raw):
@@ -27,6 +38,21 @@ def parse_month(raw):
     return f"{year:04d}-{month:02d}"
 
 
+def upload_too_big(content_length):
+    return content_length is not None and content_length > MAX_BYTES + _REQUEST_SLACK
+
+
+def _sniff_xlsx(raw):
+    if not raw.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08")):
+        return False
+    try:
+        with zipfile.ZipFile(io.BytesIO(raw)) as zf:
+            names = {n.replace("\\", "/").lstrip("/").lower() for n in zf.namelist()}
+    except (zipfile.BadZipFile, ValueError, RuntimeError, OSError):
+        return False
+    return "xl/workbook.xml" in names
+
+
 def sniff_image(raw):
     if raw.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png", "png"
@@ -34,30 +60,66 @@ def sniff_image(raw):
         return "image/jpeg", "jpg"
     if raw.startswith(b"%PDF-"):
         return "application/pdf", "pdf"
+    if _sniff_xlsx(raw):
+        return _XLSX_TYPE, "xlsx"
     return None, None
 
 
-def _declared_type(content_type, filename):
+def _text_ok(text):
+    if not text or not text.strip():
+        return False
+    return not any(ord(ch) < 32 and ch not in "\t\n\r" for ch in text)
+
+
+def _looks_like_csv(raw):
+    if raw.startswith((b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08", b"%PDF", b"\x89PNG", b"\xff\xd8\xff", b"\xd0\xcf\x11\xe0")):
+        return False
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return _text_ok(raw.decode("utf-16"))
+        except UnicodeError:
+            return False
+    if b"\x00" in raw:
+        return False
+    for enc in ("utf-8-sig", "utf-8", "cp1252"):
+        try:
+            return _text_ok(raw.decode(enc))
+        except UnicodeError:
+            continue
+    return False
+
+
+def _declared_type(content_type, filename, kind):
     ctype = (content_type or "").split(";")[0].strip().lower()
     ext = Path(filename or "").suffix.lower()
-    if ctype in ("image/png",):
+    if ctype == "image/png":
         return "png"
     if ctype in ("image/jpeg", "image/jpg"):
         return "jpg"
     if ctype == "application/pdf":
         return "pdf"
+    if ctype == _XLSX_TYPE:
+        return "xlsx"
+    if ctype in _CSV_TYPES:
+        return "csv"
     if ctype in ("", "application/octet-stream"):
-        if ext == ".png":
-            return "png"
-        if ext in (".jpg", ".jpeg"):
-            return "jpg"
-        if ext == ".pdf":
-            return "pdf"
-        return ""
-    raise ValueError(_KIND)
+        return {
+            ".png": "png",
+            ".jpg": "jpg",
+            ".jpeg": "jpg",
+            ".pdf": "pdf",
+            ".xlsx": "xlsx",
+            ".csv": "csv",
+        }.get(ext, "")
+    if ctype in ("application/zip", "application/vnd.ms-excel"):
+        found = {".xlsx": "xlsx", ".csv": "csv"}.get(ext)
+        if not found:
+            raise ValueError(kind)
+        return found
+    raise ValueError(kind)
 
 
-def read_image(storage):
+def _read_file(storage, allowed, kind):
     """Return bytes, content type, extension, and a display name. Raise ValueError."""
     if storage is None or not getattr(storage, "filename", None):
         raise ValueError("file is required")
@@ -70,18 +132,31 @@ def read_image(storage):
     if len(raw) > MAX_BYTES:
         raise ValueError("file is over 10 MB")
     sniffed, ext = sniff_image(raw)
-    if not sniffed:
-        raise ValueError(_KIND)
-    try:
-        declared = _declared_type(getattr(storage, "content_type", "") or getattr(storage, "mimetype", ""), storage.filename)
-    except ValueError:
-        raise
+    declared = _declared_type(
+        getattr(storage, "content_type", "") or getattr(storage, "mimetype", ""),
+        storage.filename,
+        kind,
+    )
+    if not ext and declared == "csv" and "csv" in allowed and _looks_like_csv(raw):
+        sniffed, ext = "text/csv", "csv"
+    if not ext or ext not in allowed:
+        raise ValueError(kind)
     if declared and declared != ext:
-        raise ValueError(_KIND)
+        raise ValueError(kind)
     fallback = "file." + ext
     name = os.path.basename(str(storage.filename or fallback))
     name = re.sub(r"[^A-Za-z0-9._ -]", "_", name)[:80] or fallback
     return raw, sniffed, ext, name
+
+
+def read_image(storage):
+    """PNG, JPEG, or PDF. This is the bot ingest contract."""
+    return _read_file(storage, _INGEST_EXT, _KIND)
+
+
+def read_attachment_file(storage):
+    """PDF, PNG, JPEG, XLSX, or CSV for a signed-in dashboard upload."""
+    return _read_file(storage, _DASH_EXT, _KIND_DASH)
 
 
 def _caption(raw):

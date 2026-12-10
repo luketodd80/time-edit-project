@@ -13,7 +13,14 @@ import html
 from flask import Response, current_app, jsonify, redirect, request
 
 from app import clock
-from app.attachments import delete_attachment, open_attachment
+from app.attachments import (
+    add_attachment,
+    delete_attachment,
+    open_attachment,
+    parse_month as parse_attachment_month,
+    read_attachment_file,
+    upload_too_big,
+)
 from app.auth import clear_session, logged_in, password_ok, safe_next, set_session
 from app.catalog import annotated, apply_override, public_view
 from app.modules import MODULES
@@ -300,16 +307,48 @@ def register(app):
             return jsonify(error=str(exc)), 400
         return jsonify(ok=True, id=linked["id"], monthend=_month_payload())
 
+    @app.post("/api/monthend/attachments")
+    def monthend_attachment_upload():
+        """Signed-in upload into the same store the month-end bot uses."""
+        if upload_too_big(request.content_length):
+            return jsonify(error="file is over 10 MB"), 400
+        try:
+            me = _me()
+            task_key = task_key_from({
+                "id": request.form.get("id"),
+                "me_id": request.form.get("me_id"),
+                "key": request.form.get("key"),
+                "task": request.form.get("task"),
+                "due": request.form.get("due") if "due" in request.form else None,
+            }, me.registry())
+            month = parse_attachment_month(request.form.get("month"))
+            raw, content_type, ext, name = read_attachment_file(request.files.get("file"))
+            saved = add_attachment(
+                me, task_key, month, raw, content_type, ext, name, request.form.get("caption"),
+            )
+        except KeyError:
+            return jsonify(error="unknown task"), 404
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+        return jsonify(ok=True, month=month, attachment=saved, monthend=_month_payload())
+
     @app.get("/api/monthend/attachments/<att_id>")
     def monthend_attachment(att_id):
         try:
-            path, content_type, _name = open_attachment(_me(), att_id)
+            path, content_type, name = open_attachment(_me(), att_id)
             payload = path.read_bytes()
         except KeyError:
             return jsonify(error="unknown attachment"), 404
         resp = Response(payload, mimetype=content_type)
         resp.headers["X-Content-Type-Options"] = "nosniff"
-        resp.headers["Content-Disposition"] = "inline"
+        if content_type in (
+            "text/csv",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        ):
+            safe = re.sub(r"[^A-Za-z0-9._ -]", "_", str(name or "file"))[:80] or "file"
+            resp.headers["Content-Disposition"] = f'attachment; filename="{safe}"'
+        else:
+            resp.headers["Content-Disposition"] = "inline"
         return resp
 
     @app.delete("/api/monthend/attachments/<att_id>")

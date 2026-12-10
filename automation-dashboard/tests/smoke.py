@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import unittest
+import zipfile
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -124,6 +125,15 @@ class DashboardSmoke(unittest.TestCase):
         self.assertEqual(self.client.post("/api/ingest/month-end/attachment").status_code, 401)
         self.assertEqual(self.client.get("/api/ingest/month-end/attachments").status_code, 401)
         self.assertEqual(self.client.get("/api/monthend/attachments/abc").status_code, 401)
+        self.assertEqual(self.client.post("/api/monthend/attachments").status_code, 401)
+        self.assertEqual(
+            self.client.post(
+                "/api/monthend/attachments",
+                data={"id": "ME-012", "month": "2026-10", "file": (io.BytesIO(b"%PDF-1.4\n"), "x.pdf")},
+                headers={"Authorization": f"Bearer {TOKEN}"},
+            ).status_code,
+            401,
+        )
         self.assertEqual(self.client.delete("/api/monthend/attachments/abc").status_code, 401)
         self.assertEqual(self.client.get("/api/ingest/month-end/writebacks").status_code, 401)
         self.assertEqual(self.client.post("/api/ingest/month-end/writebacks/abc/result", json={}).status_code, 401)
@@ -1091,6 +1101,11 @@ class DashboardSmoke(unittest.TestCase):
         page = self.client.get("/").get_data(as_text=True)
         self.assertIn("a.pdflink", page)
         self.assertIn('target="_blank"', page)
+        self.assertIn("Attach file", page)
+        self.assertIn("Attach to ", page)
+        self.assertIn("You can also send the file to the Month-End bot in chat and say which month.", page)
+        self.assertIn("fetch('/api/monthend/attachments',{method:'POST'", page)
+        self.assertNotIn("/api/ingest/month-end/attachment", page)
         self.assertEqual(guest.get(saved_pdf["url"]).status_code, 401)
         opened = self.client.get(saved_pdf["url"])
         self.assertEqual(opened.status_code, 200)
@@ -1104,6 +1119,128 @@ class DashboardSmoke(unittest.TestCase):
         self.assertTrue(any(item["content_type"] == "application/pdf" and item["name"] == "close.pdf" for item in stored))
         declared = upload(self.client, TOKEN, pdf, "close.png", "image/png")
         self.assertEqual(declared.status_code, 400)
+
+    def test_dashboard_month_attachment_upload(self):
+        self.authed()
+        page = self.client.get("/api/monthend").get_json()
+        task = next(t for t in page["tasks"] if t["task"] == "Update Perform Shared Resources Spreadsheet")
+        self.assertEqual(task["me_id"], "ME-012")
+        guest = create_app(config(self.tmp.name)).test_client()
+
+        def xlsx_bytes():
+            buf = io.BytesIO()
+            with zipfile.ZipFile(buf, "w") as zf:
+                zf.writestr("[Content_Types].xml", "<Types></Types>")
+                zf.writestr("xl/workbook.xml", "<workbook/>")
+            return buf.getvalue()
+
+        def dash_upload(raw, filename, ctype, caption=None, me_id="ME-012", month_s="2026-10", client=None):
+            data = {"id": me_id, "month": month_s, "file": (io.BytesIO(raw), filename, ctype)}
+            if caption is not None:
+                data["caption"] = caption
+            return (client or self.client).post("/api/monthend/attachments", data=data)
+
+        sheet = xlsx_bytes()
+        saved = dash_upload(sheet, "payroll.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "October payroll")
+        self.assertEqual(saved.status_code, 200, saved.get_data(as_text=True))
+        body = saved.get_json()
+        att = body["attachment"]
+        self.assertEqual(body["id"] if "id" in body else task["me_id"], task["me_id"])
+        self.assertEqual(body["month"], "2026-10")
+        self.assertEqual(att["caption"], "October payroll")
+        self.assertEqual(att["name"], "payroll.xlsx")
+        self.assertEqual(att["content_type"], "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertTrue(att["url"].startswith("/api/monthend/attachments/"))
+        listed_task = next(t for t in body["monthend"]["tasks"] if t["me_id"] == "ME-012")
+        self.assertEqual(listed_task["attachments"]["2026-10"][0]["id"], att["id"])
+
+        csv_file = dash_upload(b"name,amount\nAda,12\n", "lines.csv", "text/csv")
+        self.assertEqual(csv_file.status_code, 200, csv_file.get_data(as_text=True))
+        self.assertEqual(csv_file.get_json()["attachment"]["content_type"], "text/csv")
+        self.assertEqual(csv_file.get_json()["attachment"]["caption"], "")
+
+        png = base64.b64decode(
+            "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+        )
+        image = dash_upload(png, "shot.png", "image/png", "From the dashboard")
+        self.assertEqual(image.status_code, 200, image.get_data(as_text=True))
+        pdf = dash_upload(b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n", "packet.pdf", "application/pdf", "Packet")
+        self.assertEqual(pdf.status_code, 200, pdf.get_data(as_text=True))
+        jpeg = dash_upload(b"\xff\xd8\xff\xe0" + b"\x00" * 16, "note.jpg", "image/jpeg")
+        self.assertEqual(jpeg.status_code, 200, jpeg.get_data(as_text=True))
+
+        bot = self.client.post(
+            "/api/ingest/month-end/attachment",
+            data={"id": "ME-012", "month": "2026-10", "caption": "Bot copy", "file": (io.BytesIO(png), "bot.png", "image/png")},
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        self.assertEqual(bot.status_code, 200, bot.get_data(as_text=True))
+        listed = self.client.get(
+            "/api/ingest/month-end/attachments?id=ME-012&month=2026-10",
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        self.assertEqual(listed.status_code, 200, listed.get_data(as_text=True))
+        names = [item["name"] for item in listed.get_json()["attachments"]]
+        self.assertEqual(names, ["payroll.xlsx", "lines.csv", "shot.png", "packet.pdf", "note.jpg", "bot.png"])
+
+        opened = self.client.get(att["url"])
+        self.assertEqual(opened.status_code, 200)
+        self.assertEqual(opened.mimetype, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertTrue(opened.data.startswith(b"PK"))
+        self.assertIn("attachment", opened.headers.get("Content-Disposition", ""))
+        self.assertIn("payroll.xlsx", opened.headers.get("Content-Disposition", ""))
+        csv_open = self.client.get(csv_file.get_json()["attachment"]["url"])
+        self.assertEqual(csv_open.mimetype, "text/csv")
+        self.assertIn("attachment", csv_open.headers.get("Content-Disposition", ""))
+        self.assertEqual(guest.get(att["url"]).status_code, 401)
+
+        fresh = create_app(config(self.tmp.name)).test_client()
+        fresh.post("/login", data={"password": PASSWORD})
+        again = next(t for t in fresh.get("/api/monthend").get_json()["tasks"] if t["me_id"] == "ME-012")
+        self.assertEqual([item["name"] for item in again["attachments"]["2026-10"]], names)
+
+        rejected = dash_upload(b"GIF89a", "anim.gif", "image/gif")
+        self.assertEqual(rejected.status_code, 400)
+        self.assertIn("PDF, PNG, JPEG, XLSX, or CSV", rejected.get_json()["error"])
+        text = dash_upload(b"hello", "notes.txt", "text/plain")
+        self.assertEqual(text.status_code, 400)
+        self.assertIn("PDF, PNG, JPEG, XLSX, or CSV", text.get_json()["error"])
+        docx = io.BytesIO()
+        with zipfile.ZipFile(docx, "w") as zf:
+            zf.writestr("word/document.xml", "<w/>")
+        bad_sheet = dash_upload(docx.getvalue(), "notes.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        self.assertEqual(bad_sheet.status_code, 400)
+        mismatch = dash_upload(png, "shot.csv", "text/csv")
+        self.assertEqual(mismatch.status_code, 400)
+        empty = dash_upload(b"", "lines.csv", "text/csv")
+        self.assertEqual(empty.status_code, 400)
+        huge = dash_upload(b"name\n" + b"a" * (10 * 1024 * 1024), "big.csv", "text/csv")
+        self.assertEqual(huge.status_code, 400)
+        self.assertIn("10 MB", huge.get_json()["error"])
+        unknown = dash_upload(b"a,b\n", "lines.csv", "text/csv", me_id="ME-999")
+        self.assertEqual(unknown.status_code, 404)
+        bad_month = dash_upload(b"a,b\n", "lines.csv", "text/csv", month_s="October")
+        self.assertEqual(bad_month.status_code, 400)
+        no_session = guest.post(
+            "/api/monthend/attachments",
+            data={"id": "ME-012", "month": "2026-10", "file": (io.BytesIO(b"a,b\n"), "lines.csv", "text/csv")},
+        )
+        self.assertEqual(no_session.status_code, 401)
+
+        bot_sheet = self.client.post(
+            "/api/ingest/month-end/attachment",
+            data={"id": "ME-012", "month": "2026-10", "file": (io.BytesIO(sheet), "payroll.xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")},
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        self.assertEqual(bot_sheet.status_code, 400)
+        self.assertEqual(bot_sheet.get_json()["error"], "file must be a PNG, JPEG, or PDF")
+        bot_csv = self.client.post(
+            "/api/ingest/month-end/attachment",
+            data={"id": "ME-012", "month": "2026-10", "file": (io.BytesIO(b"a,b\n1,2\n"), "lines.csv", "text/csv")},
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        self.assertEqual(bot_csv.status_code, 400)
+        self.assertEqual(bot_csv.get_json()["error"], "file must be a PNG, JPEG, or PDF")
 
     def test_month_end_writebacks(self):
         httpd = self._webhook_server()

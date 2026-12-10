@@ -5,7 +5,7 @@ import json
 from flask import current_app, jsonify, request, send_file
 
 from app import clock
-from app.attachments import add_attachment, list_attachments, parse_month, read_image
+from app.attachments import add_attachment, list_attachments, parse_month, read_image, upload_too_big
 from app.vehicle_lease import UnitExists
 from app.catalog import by_id
 from app.month_end import MONTHS, decorate, done_text, parse_automation_badge, parse_completion_request, task_key_from
@@ -388,7 +388,7 @@ def register(app):
     def ingest_month_end_attachment():
         """Store a PNG, JPEG, or PDF on a task's history for one month. Several are allowed."""
         me = _me()
-        if request.content_length and request.content_length > 10 * 1024 * 1024 + 256 * 1024:
+        if upload_too_big(request.content_length):
             return jsonify(error="file is over 10 MB"), 400
         try:
             me, task_key, month = _attachment_target()
