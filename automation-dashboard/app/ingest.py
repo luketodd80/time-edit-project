@@ -32,6 +32,15 @@ def _json():
     return {}
 
 
+def _optional_text(body, key, limit):
+    """Return a trimmed string, None when the key was omitted, or raise ValueError."""
+    if key not in body or body.get(key) is None:
+        return None
+    if not isinstance(body.get(key), str):
+        raise ValueError(f"{key} must be a string")
+    return " ".join(body.get(key).split())[:limit]
+
+
 def _db():
     return current_app.extensions["db"]
 
@@ -106,6 +115,7 @@ def public_pending(rec):
         "files": files,
         "created_at": rec["created_at"],
         "result": rec.get("result") or "",
+        "approved_in": rec.get("approved_in") or "",
     }
 
 
@@ -208,7 +218,7 @@ def register(app):
             db.add_run_log(rid, name, "Failed", result)
             return jsonify(ok=True, request=public_pending(updated))
 
-        if status == "awaiting_approval" or (status == "succeeded" and rec.get("qbo") and rec["status"] != "approved"):
+        if status == "awaiting_approval":
             result = "Awaiting your approval before the QuickBooks write."
             if notes:
                 result = result + " " + notes
@@ -219,12 +229,33 @@ def register(app):
             db.add_run_log(rid, name, "Awaiting your approval", result)
             return jsonify(ok=True, request=public_pending(updated), held_for_approval=True)
 
-        result = notes or f"Completed. Done date {text} logged under {rec.get('log_month') or 'the run month'}."
-        updated = db.update_request(
-            rid, status="succeeded", result=result, completion_notes=notes,
-            done_date=done, done_text=text, completed_at=clock.now().isoformat(timespec="seconds"),
-        )
-        db.add_run_log(rid, name, "Succeeded", result)
+        approved_in = ""
+        explicit_result = None
+        if rec.get("qbo"):
+            try:
+                approved_in = _optional_text(body, "approved_in", 120) or ""
+                explicit_result = _optional_text(body, "result", 4000)
+            except ValueError as exc:
+                return jsonify(error=str(exc)), 400
+        if explicit_result:
+            result = explicit_result
+            if not notes:
+                notes = explicit_result
+        else:
+            result = notes or f"Completed. Done date {text} logged under {rec.get('log_month') or 'the run month'}."
+        fields = {
+            "status": "succeeded",
+            "result": result,
+            "completion_notes": notes,
+            "done_date": done,
+            "done_text": text,
+            "completed_at": clock.now().isoformat(timespec="seconds"),
+        }
+        if approved_in:
+            fields["approved_in"] = approved_in
+        updated = db.update_request(rid, **fields)
+        detail = f"Approved in {approved_in}. {result}" if approved_in else result
+        db.add_run_log(rid, name, "Succeeded", detail)
         return jsonify(ok=True, request=public_pending(updated))
 
     @app.post("/api/ingest/month-end")

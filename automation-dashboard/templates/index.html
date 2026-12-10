@@ -517,7 +517,7 @@ async function deleteAttachment(id){if(!confirm('Delete this file?'))return;
  if(r.error){alert(r.error);return}if(r.monthend)OD=r.monthend;renderOd()}
 function histHtml(t){const H=t.history||[];const groups=t.attachments||{};const used={};
  const li=(h,i)=>{let extra='';if(h.month_iso&&!used[h.month_iso]){used[h.month_iso]=1;const files=groups[h.month_iso]||[];extra=(files.length?attStrip(files):'')+attachForm(t,h.month_iso)}
-  return `<li class=hclick title="Open this run in the side panel" onclick="openPanelRun(event,'${t.id}',${i})"><b>${esc(h.when)}</b> · ${esc(h.state)} · ${esc(h.result)}${h.files?`<br><span class=muted2>Files: ${esc(h.files)}</span>`:''}${h.run_note?`<br><span class=rnote>Run note: ${esc(h.run_note)}</span>`:''}${h.standing?`<br><span class=muted2>Standing notes used: ${esc(h.standing)}</span>`:''}${extra}</li>`};
+  return `<li class=hclick title="Open this run in the side panel" onclick="openPanelRun(event,'${t.id}',${i})"><b>${esc(h.when)}</b> · ${esc(h.state)} · ${esc(h.result)}${h.approved_in?`<br><span class=rnote>Approved in ${esc(h.approved_in)}</span>`:''}${h.files?`<br><span class=muted2>Files: ${esc(h.files)}</span>`:''}${h.run_note?`<br><span class=rnote>Run note: ${esc(h.run_note)}</span>`:''}${h.standing?`<br><span class=muted2>Standing notes used: ${esc(h.standing)}</span>`:''}${extra}</li>`};
  const rows=H.map(li);
  historyMonths(t).forEach(iso=>{if(used[iso])return;used[iso]=1;const files=groups[iso]||[];const click=t.id?` class=hclick onclick="openPanelRun(event,'${t.id}','m:${iso}')"`:'';
   rows.push(`<li${click}><b>${esc(monthLabel(iso))}</b> · ${files.length?'files':'no run yet'}${files.length?attStrip(files):''}${attachForm(t, iso)}</li>`)});
@@ -544,7 +544,7 @@ function runList(t){const R=t.run_details||[];const H=t.history||[];let out='';
 function monthTable(t){return '<table>'+MONTHS.map((m,i)=>{const c=compOf(t,m);const mv=(t.months||{})[m];const cell=mv&&mv.text?mv.text:'';
  if(c.status==='not_started'&&!cell)return '';return `<tr><td>${m.slice(0,3)}</td><td>${c.status==='done'?'&#10003; ':''}${esc(c.text)}${c.note?'<br><span class=muted2>'+esc(c.note)+'</span>':''}</td><td class=muted2>${[c.source&&c.source!=='sheet'?esc(c.source):'',cell?'sheet '+esc(t.cols[i]+t.row)+'='+esc(cell):''].filter(Boolean).join(' · ')}</td></tr>`}).join('')+'</table>'}
 function reqList(t){const Q=t.requests||[];if(!Q.length)return '<span class=muted2>No Run Now requests.</span>';
- return '<table>'+Q.slice().reverse().map(q=>`<tr><td>${esc(q.month||'')}</td><td>${esc(q.state)}</td><td>${esc(q.result)}${q.qbo?' · QBO '+esc(q.qbo):''}${q.run_note?'<br><span class=rnote>'+esc(q.run_note)+'</span>':''}</td></tr>`).join('')+'</table>'}
+ return '<table>'+Q.slice().reverse().map(q=>`<tr><td>${esc(q.month||'')}</td><td>${esc(q.state)}</td><td>${esc(q.result)}${q.qbo?' · QBO '+esc(q.qbo):''}${q.approved_in?`<br><span class=rnote>Approved in ${esc(q.approved_in)}</span>`:''}${q.run_note?'<br><span class=rnote>'+esc(q.run_note)+'</span>':''}</td></tr>`).join('')+'</table>'}
 function vlRuns(){if(VL===null){VL=false;fetch('/api/vehicle-lease').then(r=>r.json()).then(d=>{VL=d;renderPanel()}).catch(()=>{VL={runs:[]}})}
  if(!VL)return '<span class=muted2>Loading…</span>';const R=VL.runs||[];if(!R.length)return '<span class=muted2>No vehicle-lease runs yet.</span>';
  return '<table>'+R.map(r=>`<tr><td>${esc(r.label)}</td><td>$${Number(r.total||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}<br><span class=muted2>${esc(r.active_units)} units${r.qbo_je?' · JE '+esc(r.qbo_je):''}</span></td><td><a href="${esc(r.pdf_url)}" target=_blank rel=noopener>PDF</a> · <a href="${esc(r.je_url)}">JE</a> · <a href="${esc(r.detail_url)}">Detail</a></td></tr>`).join('')+'</table>'}
@@ -560,7 +560,7 @@ function runView(t){let r=null,h=null,iso=null;
  let o=`<button class=pback onclick="odRun=null;renderPanel()">&#8592; ${esc(t.me_id||'')} task definition</button><h3>${esc(t.task)}</h3><div class=muted2>Run · ${esc(r&&r.when||h&&h.when||monthLabel(iso))}${r&&r.status?' · '+esc(r.status):h?' · '+esc(h.state):''}</div><h4>Summary</h4><div class=psum>${pdText(summary)}</div>`;
  if(r&&r.facts&&r.facts.length)o+='<h4>Key facts</h4><dl>'+r.facts.map(f=>pRow(f.label,esc(f.value))).join('')+'</dl>';
  if(r&&r.details)o+=`<h4>Details</h4><div class=pdet>${pdText(r.details)}</div>`;
- if(h&&!r)o+=`<h4>Details</h4><dl>${pRow('Result',esc(h.result))}${pRow('Files',esc(h.files))}${pRow('Run note',esc(h.run_note))}${pRow('Standing notes',esc(h.standing))}</dl>`;
+ if(h&&!r)o+=`<h4>Details</h4><dl>${pRow('Result',esc(h.result))}${pRow('Approved in',esc(h.approved_in))}${pRow('Files',esc(h.files))}${pRow('Run note',esc(h.run_note))}${pRow('Standing notes',esc(h.standing))}</dl>`;
  const files=(r&&r.files)||[];if(files.length)o+='<h4>Files used</h4><ul>'+files.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
  const links=(r&&r.links)||[];if(links.length)o+='<h4>Links</h4><ul>'+links.map(l=>`<li><a href="${esc(l.url)}" target=_blank rel=noopener>${esc(l.label||l.url)}</a></li>`).join('')+'</ul>';
  o+='<h4>Screenshots &amp; attachments</h4>'+(atts.length?attStrip(atts):'<span class=muted2>None attached.</span>');

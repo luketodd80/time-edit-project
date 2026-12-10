@@ -1167,6 +1167,7 @@ def history_items(task_key, requests):
             "files": ", ".join(bits),
             "run_note": rec.get("run_note") or "",
             "standing": rec.get("standing_note") or "",
+            "approved_in": rec.get("approved_in") or "",
             "month": rec.get("log_month") or "",
             "month_iso": history_month_iso(rec.get("log_month"), year),
         })
@@ -1184,6 +1185,7 @@ def public_request(rec):
         "month": rec.get("log_month"),
         "qbo": rec.get("qbo"),
         "run_note": rec.get("run_note") or "",
+        "approved_in": rec.get("approved_in") or "",
     }
 
 

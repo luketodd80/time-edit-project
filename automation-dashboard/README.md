@@ -117,7 +117,11 @@ curl -s -X POST "$BASE/api/ingest/run-requests/$ID/complete" \
   -d '{"status":"succeeded","notes":"Filled B6:G34","done_date":"2026-10-10"}'
 ```
 
-`status` is `succeeded`, `failed`, or `awaiting_approval`. `notes` is stored on the run. `done_date` is `YYYY-MM-DD`. The cell text is that date (`10/10`). The column is the month Luke chose with **Log under** when he clicked Run Now (it defaults to the month the run was queued). For a QuickBooks task, a `succeeded` post is held as **Awaiting your approval** until Luke approves in the dashboard. Poll `GET /api/ingest/run-requests` until `status` is `approved`, then post `succeeded` again. A rejection is `failed` and drops off the pending list. Nothing is posted to QuickBooks from this app.
+`status` is `succeeded`, `failed`, or `awaiting_approval`. `notes` (or `summary`) is stored on the run. `done_date` is `YYYY-MM-DD`. When `succeeded` omits it, the date is today. The cell text is that date (`10/10`). The column is the month Luke chose with **Log under** when he clicked Run Now (it defaults to the month the run was queued).
+
+`succeeded` closes the request, including a QuickBooks write. Optional `approved_in` (for example `"Don chat"`) and `result` are stored on that close. `approved_in` is shown on the task's run history and in the run log as `Approved in Don chat`. When `result` is sent, that text is the history line; otherwise `notes` is used, the same way as any other succeeded run. Requests that are not QuickBooks writes ignore `approved_in` and `result`.
+
+`awaiting_approval` still parks the request (`held_for_approval: true`, status stays `awaiting_approval`). The dashboard **Approve** and **Reject** buttons work the same way while it is parked. `failed` still closes it as failed and drops it off the pending list. A close response is `{"ok": true, "request": {...}}` with `request.status` of `succeeded` or `failed` and `request.approved_in` set to the stored place or `""`. Nothing is posted to QuickBooks from this app.
 
 ### Push a month-end snapshot
 

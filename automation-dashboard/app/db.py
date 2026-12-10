@@ -73,7 +73,8 @@ class DB:
               created_at TEXT NOT NULL,
               updated_at TEXT NOT NULL,
               approved_at TEXT,
-              completed_at TEXT
+              completed_at TEXT,
+              approved_in TEXT
             );
             CREATE TABLE IF NOT EXISTS run_log (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -85,6 +86,9 @@ class DB:
             );
             """
         )
+        cols = {row[1] for row in self.conn.execute("PRAGMA table_info(run_requests)")}
+        if "approved_in" not in cols:
+            self.conn.execute("ALTER TABLE run_requests ADD COLUMN approved_in TEXT")
 
     def overrides(self):
         with self._lock:
@@ -161,8 +165,8 @@ class DB:
                 INSERT INTO run_requests (
                   id, task_key, task_name, row_num, bot, qbo, log_month, run_note, standing_note,
                   files_json, status, result, done_date, done_text, completion_notes, day,
-                  created_at, updated_at, approved_at, completed_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                  created_at, updated_at, approved_at, completed_at, approved_in
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     rec["id"], rec["task_key"], rec.get("task_name"), rec.get("row_num"), rec.get("bot"),
@@ -170,6 +174,7 @@ class DB:
                     rec.get("standing_note") or "", files, rec["status"], rec.get("result") or "",
                     rec.get("done_date"), rec.get("done_text"), rec.get("completion_notes"),
                     rec["day"], rec["created_at"], rec["updated_at"], rec.get("approved_at"), rec.get("completed_at"),
+                    rec.get("approved_in") or "",
                 ),
             )
         return self.get_request(rec["id"])
@@ -211,7 +216,7 @@ class DB:
     def update_request(self, rid, **fields):
         allowed = {
             "status", "result", "done_date", "done_text", "completion_notes",
-            "approved_at", "completed_at",
+            "approved_at", "completed_at", "approved_in",
         }
         sets = {k: v for k, v in fields.items() if k in allowed}
         sets["updated_at"] = _iso()

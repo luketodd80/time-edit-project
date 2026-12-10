@@ -9,6 +9,7 @@ import io
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -283,12 +284,23 @@ class DashboardSmoke(unittest.TestCase):
         self.assertEqual(download.data, b"payroll-bytes")
         done = self.client.post(
             f"/api/ingest/run-requests/{rid}/complete",
-            json={"status": "succeeded", "notes": "Filled B6:G34", "done_date": "2026-10-10"},
+            json={
+                "status": "succeeded",
+                "notes": "Filled B6:G34",
+                "done_date": "2026-10-10",
+                "approved_in": "Don chat",
+                "result": "should be ignored",
+            },
             headers={"Authorization": f"Bearer {TOKEN}"},
         )
         self.assertEqual(done.status_code, 200, done.get_data(as_text=True))
+        self.assertNotIn("held_for_approval", done.get_json())
+        self.assertEqual(done.get_json()["request"]["result"], "Filled B6:G34")
+        self.assertEqual(done.get_json()["request"]["approved_in"], "")
         month = self.client.get("/api/monthend").get_json()
         task = next(t for t in month["tasks"] if t["key"] == K13)
+        payroll_hist = next(h for h in task["history"] if h.get("state") == "succeeded" and h.get("result") == "Filled B6:G34")
+        self.assertFalse(payroll_hist.get("approved_in"))
         self.assertIsNone(task["open_request"])
         self.assertEqual(task["months"]["November"], {"kind": "done", "text": "10/10"})
         self.assertEqual(task["completion"]["November"]["status"], "done")
@@ -304,7 +316,7 @@ class DashboardSmoke(unittest.TestCase):
         self.assertEqual(early.status_code, 409)
         held = self.client.post(
             f"/api/ingest/run-requests/{qid}/complete",
-            json={"status": "succeeded", "notes": "JE ready", "done_date": "2026-10-10"},
+            json={"status": "awaiting_approval", "notes": "JE ready"},
             headers={"Authorization": f"Bearer {TOKEN}"},
         )
         self.assertEqual(held.status_code, 200)
@@ -327,12 +339,115 @@ class DashboardSmoke(unittest.TestCase):
             headers={"Authorization": f"Bearer {TOKEN}"},
         )
         self.assertEqual(final.status_code, 200)
+        self.assertNotIn("held_for_approval", final.get_json())
         self.assertEqual(final.get_json()["request"]["status"], "succeeded")
+        self.assertEqual(final.get_json()["request"]["result"], "Posted after approval")
         month = self.client.get("/api/monthend").get_json()
         je_task = next(t for t in month["tasks"] if t["key"] == K14)
         self.assertEqual(je_task["months"]["November"], {"kind": "done", "text": "10/10"})
         self.assertEqual(je_task["completion"]["November"]["status"], "done")
         self.assertEqual(je_task["completion"]["November"]["source"], "run")
+
+        direct = self.client.post("/api/monthend/run", json={"key": K14, "month": "October", "run_note": "post from chat"})
+        self.assertEqual(direct.status_code, 200, direct.get_data(as_text=True))
+        did = direct.get_json()["id"]
+        bad = self.client.post(
+            f"/api/ingest/run-requests/{did}/complete",
+            json={"status": "succeeded", "approved_in": 12},
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        self.assertEqual(bad.status_code, 400)
+        self.assertEqual(self.client.get(f"/api/ingest/run-requests/{did}", headers={"Authorization": f"Bearer {TOKEN}"}).get_json()["request"]["status"], "queued")
+        closed = self.client.post(
+            f"/api/ingest/run-requests/{did}/complete",
+            json={
+                "status": "succeeded",
+                "approved_in": "  Don   chat  ",
+                "result": "October SR JE posted 11/10/2026 by Don after Luke's approval: JE 1600029, PR-OCT-2026-SR, $68,009.69.",
+            },
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        self.assertEqual(closed.status_code, 200, closed.get_data(as_text=True))
+        self.assertNotIn("held_for_approval", closed.get_json())
+        self.assertEqual(closed.get_json()["request"]["status"], "succeeded")
+        self.assertEqual(closed.get_json()["request"]["approved_in"], "Don chat")
+        self.assertIn("JE 1600029", closed.get_json()["request"]["result"])
+        self.assertEqual(self.client.get("/api/ingest/run-requests", headers={"Authorization": f"Bearer {TOKEN}"}).get_json()["requests"], [])
+        month = self.client.get("/api/monthend").get_json()
+        je_task = next(t for t in month["tasks"] if t["key"] == K14)
+        self.assertIsNone(je_task["open_request"])
+        trail = next(h for h in je_task["history"] if h.get("approved_in") == "Don chat")
+        self.assertEqual(trail["state"], "succeeded")
+        self.assertIn("JE 1600029", trail["result"])
+        listed = next(q for q in je_task["requests"] if q["rid"] == did)
+        self.assertEqual(listed["approved_in"], "Don chat")
+        self.assertTrue(any("Approved in Don chat" in (row.get("detail") or "") and "JE 1600029" in (row.get("detail") or "") for row in month["log"]))
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn("Approved in ", page)
+
+        parked = self.client.post("/api/monthend/run", json={"key": K14, "month": "September"})
+        pid = parked.get_json()["id"]
+        self.client.post(
+            f"/api/ingest/run-requests/{pid}/complete",
+            json={"status": "awaiting_approval"},
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        from_chat = self.client.post(
+            f"/api/ingest/run-requests/{pid}/complete",
+            json={"status": "succeeded", "approved_in": "Don chat", "notes": "posted from the parked state"},
+            headers={"Authorization": f"Bearer {TOKEN}"},
+        )
+        self.assertEqual(from_chat.status_code, 200, from_chat.get_data(as_text=True))
+        self.assertEqual(from_chat.get_json()["request"]["status"], "succeeded")
+        self.assertEqual(from_chat.get_json()["request"]["approved_in"], "Don chat")
+        self.assertEqual(from_chat.get_json()["request"]["result"], "posted from the parked state")
+        gone = self.client.post(f"/api/monthend/requests/{pid}/decision", json={"approve": True})
+        self.assertEqual(gone.status_code, 409)
+
+    def test_approved_in_column_is_added_to_an_existing_database(self):
+        path = Path(self.tmp.name) / "legacy.sqlite"
+        conn = sqlite3.connect(path)
+        conn.execute(
+            """
+            CREATE TABLE run_requests (
+              id TEXT PRIMARY KEY,
+              task_key TEXT NOT NULL,
+              task_name TEXT,
+              row_num INTEGER,
+              bot TEXT,
+              qbo INTEGER NOT NULL DEFAULT 0,
+              log_month TEXT,
+              run_note TEXT,
+              standing_note TEXT,
+              files_json TEXT,
+              status TEXT NOT NULL,
+              result TEXT,
+              done_date TEXT,
+              done_text TEXT,
+              completion_notes TEXT,
+              day TEXT NOT NULL,
+              created_at TEXT NOT NULL,
+              updated_at TEXT NOT NULL,
+              approved_at TEXT,
+              completed_at TEXT
+            )
+            """
+        )
+        conn.execute(
+            """
+            INSERT INTO run_requests (
+              id, task_key, status, day, created_at, updated_at, qbo
+            ) VALUES ('mr-old', 'task|due', 'awaiting_approval', '2026-10-10', '2026-10-10T12:00:00-04:00', '2026-10-10T12:00:00-04:00', 1)
+            """
+        )
+        conn.commit()
+        conn.close()
+        from app.db import DB
+        database = DB(path)
+        saved = database.update_request("mr-old", status="succeeded", approved_in="Don chat", result="posted")
+        self.assertEqual(saved["approved_in"], "Don chat")
+        self.assertEqual(saved["status"], "succeeded")
+        self.assertEqual(saved["result"], "posted")
 
     def test_notes_and_status_survive_a_new_process_store(self):
         self.authed()
