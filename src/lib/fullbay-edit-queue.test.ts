@@ -46,6 +46,7 @@ const COVINGTON_DEC_3 = "6ccb6ffe-ff18-4d88-a12d-bec9a22cfc20";
 const GREENVILLE_DEC_4 = "ac66a753-129c-496f-9836-1b164ba736d6";
 const COLUMBUS_DEC_4 = "e2a5b03b-0afd-4b8c-bbc7-c0e10e5cb950";
 const DAYTON_DEC_4 = "b44ec1a1-0579-4594-bf77-caeafd9e02d4";
+const COVINGTON_DEC_7 = "5ba90715-8a1a-455e-83a5-3d952ea1a209";
 const RESTORED_DEC_7 = [
   "5ccf2687-0628-41bd-804f-1d1fda4e7ed0",
   "5fdccc79-e38d-42b1-9267-bd3943616a83",
@@ -53,6 +54,13 @@ const RESTORED_DEC_7 = [
   "10e74522-5b32-438e-b844-c2a82cc72724",
   "0dad5faa-8819-4f53-ac4e-890a8f4ea8df",
   DAYTON_DEC_4,
+] as const;
+const RESTORED_DEC_7_SHOP_DAYS = [
+  "0b4b4386-a06c-4767-8c7d-e9be8ab0ba64",
+  "0fa9e7e2-6ca8-4804-a935-421390adad6f",
+  "57585091-d956-4d3c-9ab2-3c7590e676cd",
+  "7c3bb327-e2d3-40d7-9ce7-fdd44c6c26f4",
+  COVINGTON_DEC_7,
 ] as const;
 const accept: Decision = { kind: "accept", start: "", end: "" };
 const reject: Decision = { kind: "reject", start: "", end: "" };
@@ -876,12 +884,13 @@ describe("wiped queue seed", () => {
     assert.equal(greenville.decided?.length, 10);
     assert.ok(greenville.edits.every((edit) => edit.status === "applied" && edit.appliedAt === "2026-12-05T11:03:06.649Z"));
     assert.ok(RESTORED_DEC_7.every((id) => queue.batches.some((item) => item.id === id)));
-    assert.equal(latestBatch(queue.batches)?.id, DAYTON_DEC_4);
-    assert.equal(latestBatch(queue.batches)?.submittedAt, "2026-12-07T12:26:43.532Z");
-    assert.equal(latestBatch(queue.batches)?.shopId, "dayton");
-    assert.equal(latestBatch(queue.batches)?.days[0], "2026-12-04");
-    assert.equal(latestBatch(queue.batches)?.edits.length, 8);
-    const restoredDec7 = new Set<string>(RESTORED_DEC_7);
+    assert.ok(RESTORED_DEC_7_SHOP_DAYS.every((id) => queue.batches.some((item) => item.id === id)));
+    assert.equal(latestBatch(queue.batches)?.id, COVINGTON_DEC_7);
+    assert.equal(latestBatch(queue.batches)?.submittedAt, "2026-12-08T12:21:36.975Z");
+    assert.equal(latestBatch(queue.batches)?.shopId, "covington");
+    assert.equal(latestBatch(queue.batches)?.days[0], "2026-12-07");
+    assert.equal(latestBatch(queue.batches)?.edits.length, 9);
+    const restoredDec7 = new Set<string>([...RESTORED_DEC_7, ...RESTORED_DEC_7_SHOP_DAYS]);
     assert.equal(
       pendingBatches(queue.batches).some((item) => item.id === GREENVILLE_DEC_4 || item.id === COLUMBUS_DEC_4 || restoredDec7.has(item.id)),
       false,
@@ -912,17 +921,17 @@ describe("fullbay edit queue file", { concurrency: false }, () => {
       const latestResponse = await latest();
       assert.equal(latestResponse.status, 200);
       const latestBody = (await latestResponse.json()) as { batch: FullbayEditBatch | null; batches: FullbayEditBatch[] };
-      assert.equal(latestBody.batch?.id, DAYTON_DEC_4);
-      assert.equal(latestBody.batch?.submittedAt, "2026-12-07T12:26:43.532Z");
-      assert.equal(latestBody.batch?.shopId, "dayton");
-      assert.equal(latestBody.batch?.edits.length, 8);
+      assert.equal(latestBody.batch?.id, COVINGTON_DEC_7);
+      assert.equal(latestBody.batch?.submittedAt, "2026-12-08T12:21:36.975Z");
+      assert.equal(latestBody.batch?.shopId, "covington");
+      assert.equal(latestBody.batch?.edits.length, 9);
       assert.equal(latestBody.batches.some((batch) => batch.id === COVINGTON_DEC_3), true);
       assert.equal(latestBody.batches.some((batch) => batch.id === GREENVILLE_DEC_4), true);
       const pendingResponse = await pending();
       assert.equal(pendingResponse.status, 200);
       const pendingBody = (await pendingResponse.json()) as { batches: FullbayEditBatch[] };
       assert.equal(
-        pendingBody.batches.some((batch) => batch.id === COVINGTON_DEC_3 || batch.id === GREENVILLE_DEC_4 || batch.id === COLUMBUS_DEC_4 || batch.id === DAYTON_DEC_4),
+        pendingBody.batches.some((batch) => batch.id === COVINGTON_DEC_3 || batch.id === GREENVILLE_DEC_4 || batch.id === COLUMBUS_DEC_4 || batch.id === DAYTON_DEC_4 || batch.id === COVINGTON_DEC_7),
         false,
       );
       const queued = latestBody.batches.find((batch) => batch.id === GREENVILLE_DEC_4);
