@@ -1,11 +1,13 @@
 """Token-authenticated endpoints for Luke's bots. Nothing here writes to Sheets or QuickBooks."""
 import datetime
 import json
+from urllib.parse import urlparse
 
 from flask import current_app, jsonify, request, send_file
 
 from app import clock
 from app.attachments import add_attachment, list_attachments, parse_month, read_image, upload_too_big
+from app.run_stage import HISTORY_LIMIT, STAGES, history_item, stage_view
 from app.vehicle_lease import UnitExists
 from app.catalog import by_id
 from app.month_end import MONTHS, decorate, done_text, parse_automation_badge, parse_completion_request, task_key_from
@@ -39,6 +41,29 @@ def _optional_text(body, key, limit):
     if not isinstance(body.get(key), str):
         raise ValueError(f"{key} must be a string")
     return " ".join(body.get(key).split())[:limit]
+
+
+def _stage_link(raw):
+    if raw is None:
+        return ""
+    if not isinstance(raw, str):
+        raise ValueError("link must be an http or https URL")
+    text = raw.strip()
+    if not text:
+        return ""
+    if len(text) > 500:
+        raise ValueError("link is too long")
+    parsed = urlparse(text)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc or any(c.isspace() for c in text):
+        raise ValueError("link must be an http or https URL")
+    return text
+
+
+def stage_payload(rec, history):
+    return {
+        "ok": True,
+        "request": dict(public_pending(rec), stage=stage_view(rec), history=[history_item(item) for item in history]),
+    }
 
 
 def _db():
@@ -164,7 +189,42 @@ def register(app):
         rec = _db().get_request(rid)
         if not rec:
             return jsonify(error="unknown request"), 404
-        return jsonify(request=public_pending(rec))
+        body = stage_payload(rec, _db().stage_history(rid))
+        return jsonify(request=body["request"])
+
+    @app.route("/api/ingest/run-requests/<rid>/status", methods=["GET", "POST"])
+    def request_stage(rid):
+        """Read or set who an open run is waiting on. This does not finish the request."""
+        db = _db()
+        rec = db.get_request(rid)
+        if not rec:
+            return jsonify(error="unknown request"), 404
+        if request.method == "GET":
+            return jsonify(stage_payload(rec, db.stage_history(rid)))
+        if rec["status"] in ("succeeded", "failed"):
+            return jsonify(error="request is already finished"), 409
+        body = _json()
+        raw = body.get("stage")
+        if not isinstance(raw, str) or not raw.strip():
+            return jsonify(error="stage is required"), 400
+        stage = raw.strip().lower().replace(" ", "_")
+        if stage not in STAGES:
+            allowed = ", ".join(STAGES)
+            return jsonify(error=f"stage must be {allowed}"), 400
+        try:
+            waiting_on = rec.get("stage_waiting_on") or ""
+            detail = rec.get("stage_detail") or ""
+            link = rec.get("stage_link") or ""
+            if "waiting_on" in body:
+                waiting_on = _optional_text(body, "waiting_on", 200) or ""
+            if "detail" in body:
+                detail = _optional_text(body, "detail", 2000) or ""
+            if "link" in body:
+                link = _stage_link(body.get("link"))
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+        updated = db.set_stage(rid, stage, waiting_on, detail, link, limit=HISTORY_LIMIT)
+        return jsonify(stage_payload(updated, db.stage_history(rid)))
 
     @app.get("/api/ingest/run-requests/<rid>/files/<int:file_id>")
     def download_file(rid, file_id):
@@ -303,7 +363,7 @@ def register(app):
             return jsonify(error="unknown task"), 404
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
-        payload = decorate(me.load_and_sync(), _db().all_requests())
+        payload = decorate(me.load_and_sync(), _db().all_requests(), _db().all_stage_history())
         task = next((t for t in payload["tasks"] if t["key"] == task_key), None)
         completion = (task or {}).get("completion", {}).get(month)
         return jsonify(
@@ -328,7 +388,7 @@ def register(app):
             return jsonify(error="unknown task"), 404
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
-        payload = decorate(me.load_and_sync(), _db().all_requests())
+        payload = decorate(me.load_and_sync(), _db().all_requests(), _db().all_stage_history())
         task = next((t for t in payload["tasks"] if t["key"] == task_key), None)
         return jsonify(
             ok=True,
@@ -356,7 +416,7 @@ def register(app):
         """List month-end tasks by permanent id. Includes lines removed from the sheet."""
         moment = clock.now()
         month = MONTHS[moment.month - 1]
-        payload = decorate(_me().load_and_sync(), _db().all_requests())
+        payload = decorate(_me().load_and_sync(), _db().all_requests(), _db().all_stage_history())
         return jsonify(
             ok=True,
             month=month,
@@ -377,7 +437,7 @@ def register(app):
             return jsonify(error="unknown task"), 404
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
-        payload = decorate(me.load_and_sync(), _db().all_requests())
+        payload = decorate(me.load_and_sync(), _db().all_requests(), _db().all_stage_history())
         task = next((t for t in payload["tasks"] if t["key"] == linked["new_key"]), None)
         return jsonify(
             ok=True,
@@ -431,7 +491,7 @@ def register(app):
             return jsonify(error="unknown task"), 404
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
-        payload = decorate(me.load_and_sync(), _db().all_requests())
+        payload = decorate(me.load_and_sync(), _db().all_requests(), _db().all_stage_history())
         task = next((t for t in payload["tasks"] + payload["removed"] if t["key"] == task_key), None)
         return jsonify(
             ok=True,
@@ -452,7 +512,7 @@ def register(app):
             return jsonify(error="unknown task"), 404
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
-        payload = decorate(me.load_and_sync(), _db().all_requests())
+        payload = decorate(me.load_and_sync(), _db().all_requests(), _db().all_stage_history())
         task = next((t for t in payload["tasks"] + payload["removed"] if t["key"] == task_key), None)
         listed = [{k: v for k, v in item.items() if k != "url"} for item in items]
         return jsonify(

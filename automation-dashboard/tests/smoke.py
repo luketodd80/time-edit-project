@@ -127,6 +127,8 @@ class DashboardSmoke(unittest.TestCase):
         self.assertEqual(self.client.get("/api/ingest/month-end/attachments").status_code, 401)
         self.assertEqual(self.client.get("/api/monthend/attachments/abc").status_code, 401)
         self.assertEqual(self.client.post("/api/monthend/attachments").status_code, 401)
+        self.assertEqual(self.client.post("/api/ingest/run-requests/mr1/status", json={}).status_code, 401)
+        self.assertEqual(self.client.get("/api/ingest/run-requests/mr1/status").status_code, 401)
         self.assertEqual(
             self.client.post(
                 "/api/monthend/attachments",
@@ -448,6 +450,128 @@ class DashboardSmoke(unittest.TestCase):
         self.assertEqual(saved["approved_in"], "Don chat")
         self.assertEqual(saved["status"], "succeeded")
         self.assertEqual(saved["result"], "posted")
+
+    def test_run_request_stage_does_not_close_the_request(self):
+        from datetime import timedelta
+        self.authed()
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        month = self.client.get("/api/monthend").get_json()
+        je = next(t for t in month["tasks"] if t["key"] == K14)
+        self.assertTrue(je["qbo_write"])
+        queued = self.client.post("/api/monthend/run", json={"key": K14, "month": "October"})
+        self.assertEqual(queued.status_code, 200, queued.get_data(as_text=True))
+        rid = queued.get_json()["id"]
+        missing = self.client.post("/api/ingest/run-requests/mr-missing/status", json={"stage": "blocked"}, headers=headers)
+        self.assertEqual(missing.status_code, 404)
+        bare = self.client.post(f"/api/ingest/run-requests/{rid}/status", json={}, headers=headers)
+        self.assertEqual(bare.status_code, 400)
+        self.assertIn("stage", bare.get_json()["error"])
+        unknown = self.client.post(f"/api/ingest/run-requests/{rid}/status", json={"stage": "paused"}, headers=headers)
+        self.assertEqual(unknown.status_code, 400)
+        self.assertIn("waiting_on_luke", unknown.get_json()["error"])
+        bad_link = self.client.post(
+            f"/api/ingest/run-requests/{rid}/status",
+            json={"stage": "blocked", "link": "javascript:alert(1)"},
+            headers=headers,
+        )
+        self.assertEqual(bad_link.status_code, 400)
+        self.assertIn("http", bad_link.get_json()["error"])
+        bad_text = self.client.post(
+            f"/api/ingest/run-requests/{rid}/status",
+            json={"stage": "blocked", "waiting_on": 4},
+            headers=headers,
+        )
+        self.assertEqual(bad_text.status_code, 400)
+
+        first = self.client.post(
+            f"/api/ingest/run-requests/{rid}/status",
+            json={
+                "stage": "waiting_on_luke",
+                "waiting_on": "Luke — approve in Don chat",
+                "detail": "JE is ready",
+                "link": "https://example.com/don",
+            },
+            headers=headers,
+        )
+        self.assertEqual(first.status_code, 200, first.get_data(as_text=True))
+        body = first.get_json()["request"]
+        self.assertEqual(body["status"], "queued")
+        self.assertTrue(body["qbo_write"])
+        self.assertEqual(body["stage"]["stage"], "waiting_on_luke")
+        self.assertEqual(body["stage"]["label"], "Waiting on Luke")
+        self.assertEqual(body["stage"]["tone"], "fresh")
+        self.assertFalse(body["stage"]["stalled"])
+        self.assertEqual(body["stage"]["age_label"], "just now")
+        self.assertEqual(len(body["history"]), 1)
+        since = body["stage"]["since"]
+
+        freeze(FROZEN + timedelta(hours=2))
+        again = self.client.post(
+            f"/api/ingest/run-requests/{rid}/status",
+            json={"stage": "waiting_on_luke", "detail": "still waiting"},
+            headers=headers,
+        )
+        self.assertEqual(again.status_code, 200, again.get_data(as_text=True))
+        kept = again.get_json()["request"]
+        self.assertEqual(kept["status"], "queued")
+        self.assertEqual(kept["stage"]["since"], since)
+        self.assertNotEqual(kept["stage"]["updated_at"], since)
+        self.assertEqual(kept["stage"]["detail"], "still waiting")
+        self.assertEqual(kept["stage"]["waiting_on"], "Luke — approve in Don chat")
+        self.assertEqual(kept["stage"]["link"], "https://example.com/don")
+        self.assertEqual([item["detail"] for item in kept["history"]], ["JE is ready", "still waiting"])
+
+        freeze(FROZEN + timedelta(hours=25))
+        page = self.client.get("/api/monthend").get_json()
+        task = next(t for t in page["tasks"] if t["key"] == K14)
+        stage = task["open_request"]["stage"]
+        self.assertEqual(task["open_request"]["state"], "queued")
+        self.assertEqual(stage["age_label"], "1 day")
+        self.assertEqual(stage["tone"], "amber")
+        self.assertTrue(stage["stalled"])
+        self.assertEqual(len(task["open_request"]["stage_history"]), 2)
+        html = self.client.get("/").get_data(as_text=True)
+        self.assertIn("Stalled · 24h+ or blocked", html)
+        self.assertIn("openStage", html)
+        self.assertIn("Status history", html)
+
+        freeze(FROZEN + timedelta(days=4))
+        aged = self.client.get(f"/api/ingest/run-requests/{rid}/status", headers=headers).get_json()["request"]["stage"]
+        self.assertEqual(aged["age_label"], "4 days")
+        self.assertEqual(aged["tone"], "red")
+        self.assertTrue(aged["stalled"])
+
+        blocked = self.client.post(
+            f"/api/ingest/run-requests/{rid}/status",
+            json={"stage": "blocked", "waiting_on": "Books", "detail": "QBO is down"},
+            headers=headers,
+        )
+        self.assertEqual(blocked.status_code, 200, blocked.get_data(as_text=True))
+        fresh_block = blocked.get_json()["request"]["stage"]
+        self.assertEqual(fresh_block["tone"], "red")
+        self.assertTrue(fresh_block["stalled"])
+        self.assertEqual(fresh_block["age_label"], "just now")
+        self.assertNotEqual(fresh_block["since"], since)
+        self.assertEqual(len(blocked.get_json()["request"]["history"]), 3)
+
+        done = self.client.post(
+            f"/api/ingest/run-requests/{rid}/complete",
+            json={"status": "succeeded", "notes": "posted", "done_date": "2026-10-10"},
+            headers=headers,
+        )
+        self.assertEqual(done.status_code, 200, done.get_data(as_text=True))
+        self.assertEqual(done.get_json()["request"]["status"], "succeeded")
+        late = self.client.post(
+            f"/api/ingest/run-requests/{rid}/status",
+            json={"stage": "in_progress"},
+            headers=headers,
+        )
+        self.assertEqual(late.status_code, 409)
+        self.assertEqual(
+            self.client.get(f"/api/ingest/run-requests/{rid}", headers=headers).get_json()["request"]["status"],
+            "succeeded",
+        )
+        self.assertIsNone(next(t for t in self.client.get("/api/monthend").get_json()["tasks"] if t["key"] == K14)["open_request"])
 
     def test_notes_and_status_survive_a_new_process_store(self):
         self.authed()

@@ -74,7 +74,12 @@ class DB:
               updated_at TEXT NOT NULL,
               approved_at TEXT,
               completed_at TEXT,
-              approved_in TEXT
+              approved_in TEXT,
+              stage TEXT,
+              stage_waiting_on TEXT,
+              stage_detail TEXT,
+              stage_link TEXT,
+              stage_since TEXT
             );
             CREATE TABLE IF NOT EXISTS run_log (
               id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,11 +89,30 @@ class DB:
               step TEXT,
               detail TEXT
             );
+            CREATE TABLE IF NOT EXISTS run_request_stage_history (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              request_id TEXT NOT NULL,
+              stage TEXT NOT NULL,
+              waiting_on TEXT,
+              detail TEXT,
+              link TEXT,
+              at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS run_request_stage_history_req
+              ON run_request_stage_history(request_id, id);
             """
         )
         cols = {row[1] for row in self.conn.execute("PRAGMA table_info(run_requests)")}
-        if "approved_in" not in cols:
-            self.conn.execute("ALTER TABLE run_requests ADD COLUMN approved_in TEXT")
+        for name, ddl in (
+            ("approved_in", "ALTER TABLE run_requests ADD COLUMN approved_in TEXT"),
+            ("stage", "ALTER TABLE run_requests ADD COLUMN stage TEXT"),
+            ("stage_waiting_on", "ALTER TABLE run_requests ADD COLUMN stage_waiting_on TEXT"),
+            ("stage_detail", "ALTER TABLE run_requests ADD COLUMN stage_detail TEXT"),
+            ("stage_link", "ALTER TABLE run_requests ADD COLUMN stage_link TEXT"),
+            ("stage_since", "ALTER TABLE run_requests ADD COLUMN stage_since TEXT"),
+        ):
+            if name not in cols:
+                self.conn.execute(ddl)
 
     def overrides(self):
         with self._lock:
@@ -224,6 +248,77 @@ class DB:
         sql = "UPDATE run_requests SET " + ", ".join(f"{c}=?" for c in cols) + " WHERE id=?"
         with self._lock:
             self.conn.execute(sql, [sets[c] for c in cols] + [rid])
+        return self.get_request(rid)
+
+    def stage_history(self, rid):
+        with self._lock:
+            rows = self.conn.execute(
+                """
+                SELECT stage, waiting_on, detail, link, at
+                FROM run_request_stage_history
+                WHERE request_id=?
+                ORDER BY id
+                """,
+                (rid,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def all_stage_history(self):
+        with self._lock:
+            rows = self.conn.execute(
+                """
+                SELECT request_id, stage, waiting_on, detail, link, at
+                FROM run_request_stage_history
+                ORDER BY id
+                """
+            ).fetchall()
+        grouped = {}
+        for row in rows:
+            grouped.setdefault(row["request_id"], []).append({
+                "stage": row["stage"],
+                "waiting_on": row["waiting_on"] or "",
+                "detail": row["detail"] or "",
+                "link": row["link"] or "",
+                "at": row["at"],
+            })
+        return grouped
+
+    def set_stage(self, rid, stage, waiting_on, detail, link, limit=20):
+        """Record a stage without changing the request's queued/approved/finished status.
+
+        Repeating the same stage keeps `stage_since` so the age does not reset.
+        A different stage starts the clock again. `updated_at` moves either way.
+        """
+        moment = _iso()
+        with self._lock:
+            row = self.conn.execute("SELECT stage, stage_since FROM run_requests WHERE id=?", (rid,)).fetchone()
+            if not row:
+                return None
+            since = row["stage_since"] if row["stage"] == stage and row["stage_since"] else moment
+            self.conn.execute(
+                """
+                UPDATE run_requests
+                SET stage=?, stage_waiting_on=?, stage_detail=?, stage_link=?, stage_since=?, updated_at=?
+                WHERE id=?
+                """,
+                (stage, waiting_on, detail, link, since, moment, rid),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO run_request_stage_history (request_id, stage, waiting_on, detail, link, at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (rid, stage, waiting_on, detail, link, moment),
+            )
+            self.conn.execute(
+                """
+                DELETE FROM run_request_stage_history
+                WHERE request_id=? AND id NOT IN (
+                  SELECT id FROM run_request_stage_history WHERE request_id=? ORDER BY id DESC LIMIT ?
+                )
+                """,
+                (rid, rid, limit),
+            )
         return self.get_request(rid)
 
     def add_run_log(self, request_id, name, step, detail):

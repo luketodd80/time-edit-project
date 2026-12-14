@@ -122,6 +122,11 @@ a.vlink{color:#2456a6;font-weight:700;font-size:12px;margin-left:8px;text-decora
 .muted2{color:#99a;font-size:12px}.newtag{background:#5b9cff;color:#fff;border-radius:6px;font-size:10px;padding:1px 6px;font-weight:700;vertical-align:middle}
 .rnopt{font-size:11px;color:#556;margin-top:5px;display:flex;flex-direction:column;gap:3px}.rnopt select{font-size:11px;padding:1px 2px}
 .rs{display:block;font-size:12px;font-weight:700;margin-top:5px}.rs-run{color:#2456a6}.rs-wait{color:#b45309}.rs-ok{color:#1b7a3a}.rs-bad{color:#b42318}
+.rsflag{display:block;width:100%;text-align:left;border:0;border-radius:6px;padding:4px 8px;margin-top:4px;font:750 12px/1.35 inherit;cursor:pointer}
+.rsflag.fresh{background:#e8f1ff;color:#2456a6}.rsflag.amber{background:#fff3d6;color:#8a5a00}.rsflag.red{background:#fde4e1;color:#b42318}
+.c-stall{border-color:#e0a100}
+.stagebox{border:1px solid #e4e7ec;border-radius:10px;padding:10px 12px;background:#fafbfd}
+.stagehist{list-style:none;margin:6px 0 0;padding:0}.stagehist li{border-top:1px solid #eef0f4;padding:6px 0;font-size:12px}
 .apv{display:flex;gap:6px;margin-top:5px}.apv button{border:1px solid #ccd;background:#fff;border-radius:6px;padding:3px 10px;font-weight:700;cursor:pointer;font-size:12px}.apv button.ok{background:#2e9e57;color:#fff;border-color:#2e9e57}
 .odt tr.det2 td{background:#fafbfd;font-size:12.5px;color:#334;line-height:1.5}.hist{margin:2px 0 0 18px;padding:0}
 .thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
@@ -471,11 +476,14 @@ function weekIsCollapsed(norm){const saved=OD.week_collapsed||{};if(Object.proto
  const rows=(OD.tasks||[]).filter(t=>t.assigned==='Luke'&&t.due_norm===norm);return rows.length>0&&rows.every(t=>compOf(t,odM).status==='done')}
 function toggleWeek(norm){const next=!weekIsCollapsed(norm);OD.week_collapsed=Object.assign({},OD.week_collapsed||{},{[norm]:next});renderOd();
  fetch('/api/monthend/weeks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({due:norm,collapsed:next})})}
+function stageFlag(t){const s=t.open_request&&t.open_request.stage;if(!s||!s.stage)return '';
+ return `<button type=button class="rsflag ${esc(s.tone||'fresh')}" onclick="openStage(event,'${t.id}')">${esc(s.label||s.stage)} · ${esc(s.age_label||'')}</button>`}
 function runCell(t){if(t.ladder!=='ready')return `<span class=muted2>Not on Run Now yet</span>`;
  const open=t.open_request,last=(t.requests||[])[t.requests.length-1];
- if(open&&open.state==='queued')return `<span class="rs rs-run">&#9203; Queued — waiting on ${esc(t.bot)}</span>`;
- if(open&&open.state==='awaiting')return `<span class="rs rs-wait">Awaiting your approval</span><div class=apv><button class=ok onclick="approve('${open.rid}',1)">Approve</button><button onclick="approve('${open.rid}',0)">Reject</button></div>`;
- if(open&&open.state==='approved')return `<span class="rs rs-run">Approved — waiting on ${esc(t.bot)}</span>`;
+ const flag=stageFlag(t);
+ if(open&&open.state==='queued')return flag+`<span class="rs rs-run">&#9203; Queued — waiting on ${esc(t.bot)}</span>`;
+ if(open&&open.state==='awaiting')return flag+`<span class="rs rs-wait">Awaiting your approval</span><div class=apv><button class=ok onclick="approve('${open.rid}',1)">Approve</button><button onclick="approve('${open.rid}',0)">Reject</button></div>`;
+ if(open&&open.state==='approved')return flag+`<span class="rs rs-run">Approved — waiting on ${esc(t.bot)}</span>`;
  const opts=MONTHS.map((m,i)=>`<option value="${m}" ${m===DASH.month?'selected':''}>${m.slice(0,3)} → ${t.cols[i]}${t.row}</option>`).join('');
  const prev=last&&(last.state==='succeeded'||last.state==='failed')?`<div class="rs ${last.state==='succeeded'?'rs-ok':'rs-bad'}">${last.state==='succeeded'?'&#10003; ':'&#10007; '}${esc(last.result)}</div>`:'';
  return `<button class=rn onclick="startRun('${t.id}')">Run Now</button><div class=rnopt><label title="Which month column the done date goes in">Log under <select id="mo-${t.id}">${opts}</select></label></div>`+prev}
@@ -524,11 +532,12 @@ function histHtml(t){const H=t.history||[];const groups=t.attachments||{};const 
  const list=rows.length?'<ul class=hist>'+rows.join('')+'</ul>':'<span class=muted2>No runs yet.</span>';
  return list+attachHint()}
 
-let odSel=null,odRun=null,descEdit=false,VL=null;
+let odSel=null,odRun=null,stageSel=null,descEdit=false,VL=null;
 function selTask(ev,id){if(ev&&ev.target.closest('button,select,input,textarea,a,label,form,.attform,.linkbox,.cmpform,.thumbs'))return;
- if(odSel!==id){odRun=null;descEdit=false}odSel=id;renderOd()}
-function openPanelRun(ev,id,ref){if(ev){ev.stopPropagation();if(ev.target.closest('button,a,img,input,form,label,.attform'))return}odSel=id;odRun=ref;descEdit=false;renderOd()}
-function closePanel(){odSel=null;odRun=null;renderOd()}
+ if(odSel!==id){odRun=null;descEdit=false}stageSel=null;odSel=id;renderOd()}
+function openStage(ev,id){if(ev)ev.stopPropagation();odSel=id;odRun=null;stageSel=id;descEdit=false;renderOd()}
+function openPanelRun(ev,id,ref){if(ev){ev.stopPropagation();if(ev.target.closest('button,a,img,input,form,label,.attform'))return}odSel=id;odRun=ref;stageSel=null;descEdit=false;renderOd()}
+function closePanel(){odSel=null;odRun=null;stageSel=null;renderOd()}
 function selTaskObj(){return OD&&(OD.tasks||[]).find(t=>t.id===odSel)}
 function buildSummary(t){const a=autoOf(t);const bits=[`${t.task}.`];
  if(t.notes)bits.push(`Sheet note: ${t.notes}.`);
@@ -580,9 +589,15 @@ function taskView(t){const d=t.description&&t.description.text;const a=autoOf(t)
  o+='<h4>Run Now requests</h4>'+reqList(t);
  if(t.me_id==='ME-030')o+='<h4>Vehicle-lease runs</h4>'+vlRuns();
  return o}
+function stageView(t){const open=t.open_request||{};const s=open.stage||{};const hist=(open.stage_history||[]).slice().reverse();
+ const link=s.link?`<div><a href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.link)}</a></div>`:'';
+ const rows=hist.length?`<h4>Status history</h4><ul class=stagehist>`+hist.map(h=>`<li><b>${esc(fmtTs(h.at))}</b> · ${esc(h.label||h.stage)}${h.waiting_on?' · '+esc(h.waiting_on):''}${h.detail?`<br>${esc(h.detail)}`:''}${h.link?`<br><a href="${esc(h.link)}" target="_blank" rel="noopener">${esc(h.link)}</a>`:''}</li>`).join('')+'</ul>':'';
+ return `<button class=pback onclick="stageSel=null;renderPanel()">&#8592; ${esc(t.me_id||'')} task</button><h3>${esc(t.task)}</h3><div class=stagebox><div class="rsflag ${esc(s.tone||'fresh')}">${esc(s.label||s.stage)} · ${esc(s.age_label||'')}</div><dl>${pRow('Stage',esc(s.label||s.stage))}${pRow('Waiting on',esc(s.waiting_on))}${pRow('Since',esc(fmtTs(s.since))+(s.age_label?' · '+esc(s.age_label):''))}${pRow('Detail',esc(s.detail))}${pRow('Request',esc(open.rid))}</dl>${link}</div>${rows}`}
 function renderPanel(){const P=document.getElementById('odPanel');if(!P)return;const t=selTaskObj();
  if(!t){P.classList.add('empty');P.innerHTML='<div class=phint>Click a task to see what it does, its run history and attachments.<br><br>Click a run in the history to see that run in full.</div>';return}
- P.classList.remove('empty');P.innerHTML=odRun!=null?runView(t):taskView(t)}
+ P.classList.remove('empty');
+ const staged=stageSel===t.id&&t.open_request&&t.open_request.stage;
+ P.innerHTML=staged?stageView(t):odRun!=null?runView(t):taskView(t)}
 async function saveDesc(id,restore){const text=restore?'':(document.getElementById('descBox')||{}).value||'';
  const r=await (await fetch('/api/monthend/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,description:text})})).json();
  if(r.error){alert(r.error);return}if(r.monthend)OD=r.monthend;descEdit=false;renderOd()}
@@ -592,7 +607,8 @@ function renderOd(){if(!OD)return;const T=OD.tasks,L=T.filter(t=>t.assigned==='L
  odSynced.textContent=OD.last_synced?fmtTs(OD.last_synced):'not yet';
  const nAuto=v=>L.filter(t=>autoOf(t)===v).length;
  const cs=t=>compOf(t,odM).status;
- odChips.innerHTML=[['c-sched','Your lines (Assigned To = Luke)',L.length],['c-ok',`Done in ${odM}`,L.filter(t=>cs(t)==='done').length],['c-pend',`In progress in ${odM}`,L.filter(t=>cs(t)==='in_progress').length],['c-miss',`Not started in ${odM}`,L.filter(t=>cs(t)==='not_started').length],['c-unk','Manual',nAuto('Manual')],['c-ok','Run Now- Ready',nAuto('Run Now- Ready')]].map(([cl,k,v])=>`<div class="chip ${cl}"><b>${v}</b><small>${k}</small></div>`).join('');
+ const stalledN=L.filter(t=>t.open_request&&t.open_request.stage&&t.open_request.stage.stalled).length;
+ odChips.innerHTML=[['c-sched','Your lines (Assigned To = Luke)',L.length],['c-ok',`Done in ${odM}`,L.filter(t=>cs(t)==='done').length],['c-pend',`In progress in ${odM}`,L.filter(t=>cs(t)==='in_progress').length],['c-miss',`Not started in ${odM}`,L.filter(t=>cs(t)==='not_started').length],['c-stall','Stalled · 24h+ or blocked',stalledN],['c-unk','Manual',nAuto('Manual')],['c-ok','Run Now- Ready',nAuto('Run Now- Ready')]].map(([cl,k,v])=>`<div class="chip ${cl}"><b>${v}</b><small>${k}</small></div>`).join('');
  odMonth.innerHTML=MONTHS.map(m=>`<option ${m===odM?'selected':''}>${m}</option>`).join('');
  if(odHideFinished)odHideFinished.checked=hideFinished;
  const F=[['all','All',L.length],['ready','Run Now- Ready',nAuto('Run Now- Ready')],['manual','Manual',nAuto('Manual')],['new','New',nAuto('New')]];
@@ -603,8 +619,9 @@ function renderOd(){if(!OD)return;const T=OD.tasks,L=T.filter(t=>t.assigned==='L
  const norms=[];S.forEach(t=>{const n=t.due_norm||'';if(!norms.includes(n))norms.push(n)});
  norms.sort((a,b)=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))||a.localeCompare(b));
  odGroups.innerHTML=norms.map(norm=>{const G=S.filter(t=>t.due_norm===norm),all=L.filter(t=>t.due_norm===norm),done=all.filter(t=>compOf(t,odM).status==='done').length,label=(G[0]&&G[0].due_label)||norm;
-  const hidden=hideFinished?G.filter(t=>compOf(t,odM).status==='done'):[];
-  const shown=hideFinished?G.filter(t=>compOf(t,odM).status!=='done'):G;
+  const stalledOpen=t=>t.open_request&&t.open_request.stage&&t.open_request.stage.stalled;
+  const hidden=hideFinished?G.filter(t=>compOf(t,odM).status==='done'&&!stalledOpen(t)):[];
+  const shown=hideFinished?G.filter(t=>compOf(t,odM).status!=='done'||stalledOpen(t)):G;
   const normJs=norm.replace(/'/g,"\\'");
   if(hideFinished&&!shown.length)return `<div class="weekhead empty"><span class=caret>&#9656;</span><b>${esc(label)}</b><span class="weekmeta"><span class="weekcount all">${hidden.length} done hidden</span></span></div>`;
   const shut=weekIsCollapsed(norm);

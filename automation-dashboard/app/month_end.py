@@ -27,6 +27,7 @@ from pathlib import Path
 
 from app.attachments import public_attachments
 from app.clock import now
+from app.run_stage import history_item, stage_view
 
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
@@ -1189,16 +1190,23 @@ def public_request(rec):
     }
 
 
-def decorate(payload, requests):
+def decorate(payload, requests, stage_history=None):
     """Fold persisted Run Now requests and checklist status into the page payload."""
     manual = payload.pop("manual_completion", None) or {}
+    stages = stage_history or {}
+    moment = now()
     by_key = {}
     for rec in requests:
         by_key.setdefault(rec["task_key"], []).append(rec)
     for task in payload["tasks"]:
         recs = by_key.get(task["key"], [])
         task["history"] = history_items(task.get("files_key") or task["key"], recs)
-        task["requests"] = [public_request(r) for r in recs]
+        task["requests"] = []
+        for rec in recs:
+            pub = public_request(rec)
+            pub["stage"] = stage_view(rec, moment)
+            pub["stage_history"] = [history_item(item) for item in stages.get(rec["id"], [])]
+            task["requests"].append(pub)
         task["open_request"] = next(
             (p for p in reversed(task["requests"]) if p["state"] in ("queued", "awaiting", "approved")),
             None,
