@@ -1,0 +1,57 @@
+{
+  "departments": [
+    {
+      "id": "leadership",
+      "name": "Leadership",
+      "bots": [
+        {"id": "grok-bot", "name": "Grok Bot", "short": "Grok", "role": "primary/router", "aliases": ["Grok"], "look": {"shirt": "#4C8DFF", "hair": "#1a1a1a", "skin": "#e0ac69", "extra": "headset"}},
+        {"id": "ceo", "name": "CEO", "short": "CEO", "aliases": [], "look": {"shirt": "#111111", "hair": "#c4a574", "skin": "#f1c27d", "extra": ""}},
+        {"id": "eos", "name": "EOS", "short": "EOS", "aliases": [], "look": {"shirt": "#2e8b57", "hair": "#4a3728", "skin": "#c68642", "extra": ""}},
+        {"id": "second-brain", "name": "Second Brain Keeper", "short": "Brain", "aliases": ["Second Brain"], "look": {"shirt": "#7b5ea7", "hair": "#6b3a2a", "skin": "#8d5524", "extra": "glasses"}}
+      ]
+    },
+    {
+      "id": "finance",
+      "name": "Office & Finance",
+      "bots": [
+        {"id": "don", "name": "Don · QuickBooks", "short": "Don", "aliases": ["Don", "QuickBooks"], "look": {"shirt": "#1f4e79", "hair": "#3d2314", "skin": "#e0ac69", "extra": "glasses"}},
+        {"id": "month-end", "name": "Month-End", "short": "Month-End", "aliases": ["Month End"], "look": {"shirt": "#0e6b4f", "hair": "#222222", "skin": "#f1c27d", "extra": ""}},
+        {"id": "billing", "name": "Billing Assistant", "short": "Billing", "aliases": ["Billing"], "look": {"shirt": "#c47b2b", "hair": "#8b5a2b", "skin": "#c68642", "extra": ""}},
+        {"id": "missing-invoices", "name": "Missing Invoices", "short": "Invoices", "aliases": ["Invoices"], "look": {"shirt": "#b45309", "hair": "#222222", "skin": "#8d5524", "extra": ""}},
+        {"id": "tax", "name": "Tax", "short": "Tax", "aliases": [], "look": {"shirt": "#7f1d1d", "hair": "#d6d6d6", "skin": "#f1c27d", "extra": ""}},
+        {"id": "amber", "name": "Amber · Bamboo", "short": "Amber", "aliases": ["Amber", "Bamboo"], "look": {"shirt": "#e07a3d", "hair": "#c47b2b", "skin": "#e0ac69", "extra": ""}},
+        {"id": "flo", "name": "Flo · Email", "short": "Flo", "aliases": ["Flo"], "look": {"shirt": "#5b4b8a", "hair": "#f2d16b", "skin": "#f1c27d", "extra": "headset"}}
+      ]
+    },
+    {
+      "id": "shop",
+      "name": "Shop & Parts",
+      "bots": [
+        {"id": "chris", "name": "Chris · Fullbay", "short": "Chris", "aliases": ["Chris", "Fullbay"], "look": {"shirt": "#1d4e89", "hair": "#2b2118", "skin": "#c68642", "extra": "hat"}},
+        {"id": "ed", "name": "Ed (Parts)", "short": "Ed", "aliases": ["Ed"], "look": {"shirt": "#3f6212", "hair": "#5c4033", "skin": "#8d5524", "extra": ""}},
+        {"id": "warranty", "name": "Warranty", "short": "Warranty", "aliases": [], "look": {"shirt": "#9a3412", "hair": "#111111", "skin": "#e0ac69", "extra": ""}},
+        {"id": "po-dash", "name": "Purchase Order Dashboard", "short": "PO Dash", "aliases": ["PO Dashboard", "Purchase Order Dashboard Project"], "look": {"shirt": "#155e75", "hair": "#4a3728", "skin": "#c68642", "extra": ""}},
+        {"id": "time-edit", "name": "Time Edit Project", "short": "Time Edit", "aliases": ["Time Edit"], "look": {"shirt": "#1e3a5f", "hair": "#222222", "skin": "#f1c27d", "extra": ""}},
+        {"id": "servco", "name": "Servco 2.0", "short": "Servco", "aliases": ["Servco"], "look": {"shirt": "#3f3f46", "hair": "#a8a29e", "skin": "#e0ac69", "extra": ""}},
+        {"id": "heavi", "name": "Heavi", "short": "Heavi", "aliases": [], "look": {"shirt": "#365314", "hair": "#1c1917", "skin": "#8d5524", "extra": "hat"}}
+      ]
+    },
+    {
+      "id": "marketing",
+      "name": "Marketing & People",
+      "bots": [
+        {"id": "nathan", "name": "Nathan · Marketing", "short": "Nathan", "aliases": ["Nathan"], "look": {"shirt": "#6d28d9", "hair": "#1c1917", "skin": "#c68642", "extra": ""}},
+        {"id": "ads", "name": "Google Ads", "short": "Ads", "aliases": ["Ads"], "look": {"shirt": "#b45309", "hair": "#444444", "skin": "#f1c27d", "extra": ""}},
+        {"id": "recruiter", "name": "Recruiter", "short": "Recruiter", "aliases": [], "look": {"shirt": "#be185d", "hair": "#3f2e22", "skin": "#e0ac69", "extra": ""}},
+        {"id": "lunch", "name": "Lunch Screens", "short": "Lunch", "aliases": ["Lunch"], "look": {"shirt": "#ca8a04", "hair": "#222222", "skin": "#f1c27d", "extra": ""}}
+      ]
+    },
+    {
+      "id": "personal",
+      "name": "Personal",
+      "bots": [
+        {"id": "personal", "name": "Luke's Personal Bot", "short": "Personal", "aliases": ["Personal Bot"], "look": {"shirt": "#00458C", "hair": "#1a1a1a", "skin": "#e0ac69", "extra": "headset"}}
+      ]
+    }
+  ]
+}

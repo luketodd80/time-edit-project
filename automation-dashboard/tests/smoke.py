@@ -19,7 +19,7 @@ import unittest
 import zipfile
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -101,6 +101,121 @@ class DashboardSmoke(unittest.TestCase):
         self.assertIn("c.source!=='sheet'", page)
         self.assertNotIn("${c.source?esc(c.source):''}${cell?' · sheet '", page)
 
+    def test_bot_office_status_and_demo(self):
+        from app.office import load_roster
+
+        roster = load_roster()
+        names = [bot["name"] for dept in roster["departments"] for bot in dept["bots"]]
+        self.assertIn("Grok Bot", names)
+        self.assertIn("Don · QuickBooks", names)
+        self.assertIn("Luke's Personal Bot", names)
+        self.assertEqual(len(names), len(set(names)))
+
+        guest = self.client.get("/office")
+        self.assertEqual(guest.status_code, 302)
+        self.authed()
+        page = self.client.get("/").get_data(as_text=True)
+        self.assertIn('href="/office"', page)
+        office = self.client.get("/office").get_data(as_text=True)
+        self.assertIn("Bot Office", office)
+        self.assertIn("Not connected yet. No usage numbers.", office)
+        self.assertIn("TV mode", office)
+        self.assertIn("Needs Luke", office)
+
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        denied = self.client.post("/api/ingest/office/status", json={"bot": "Don", "status": "working", "task": "x"})
+        self.assertEqual(denied.status_code, 401)
+        bad = self.client.post(
+            "/api/ingest/office/status",
+            json={"bot": "Don", "status": "napping", "task": "x"},
+            headers=headers,
+        )
+        self.assertEqual(bad.status_code, 400)
+        self.assertIn("status must be", bad.get_json()["error"])
+        unknown = self.client.post(
+            "/api/ingest/office/status",
+            json={"bot": "Not A Bot", "status": "idle", "task": "x"},
+            headers=headers,
+        )
+        self.assertEqual(unknown.status_code, 404)
+
+        posted = self.client.post(
+            "/api/ingest/office/status",
+            json={
+                "bot": "Don",
+                "status": "working",
+                "task": "Posting the freight JE",
+                "detail": "JE 1601",
+                "link": "https://example.com/je",
+            },
+            headers=headers,
+        )
+        self.assertEqual(posted.status_code, 200, posted.get_data(as_text=True))
+        bot = posted.get_json()["bot"]
+        self.assertEqual(bot["id"], "don")
+        self.assertEqual(bot["name"], "Don · QuickBooks")
+        self.assertEqual(bot["place"], "desk")
+        self.assertFalse(bot["stale"])
+        again = self.client.post(
+            "/api/ingest/office/status",
+            json={"bot": "Month End", "status": "waiting_on_luke", "task": "Need a yes on the close"},
+            headers=headers,
+        )
+        self.assertEqual(again.status_code, 200, again.get_data(as_text=True))
+        self.client.post(
+            "/api/ingest/office/status",
+            json={"bot": "Heavi", "status": "error", "task": "Login failed"},
+            headers=headers,
+        )
+        state = self.client.get("/api/ingest/office/status", headers=headers).get_json()
+        by_id = {item["id"]: item for item in state["bots"]}
+        self.assertEqual(by_id["don"]["task"], "Posting the freight JE")
+        self.assertEqual(by_id["don"]["link"], "https://example.com/je")
+        self.assertEqual(by_id["month-end"]["place"], "waiting")
+        self.assertEqual(by_id["month-end"]["marker"], "wait")
+        self.assertEqual(by_id["heavi"]["marker"], "error")
+        self.assertEqual(by_id["grok-bot"]["status"], "none")
+        self.assertEqual(by_id["grok-bot"]["status_label"], "No reports yet")
+        self.assertEqual(by_id["grok-bot"]["place"], "lounge")
+        self.assertEqual(state["counts"]["working"], 1)
+        self.assertEqual(state["counts"]["needs_luke"], 1)
+        self.assertEqual(state["counts"]["errors"], 1)
+        self.assertEqual(state["needs_you"][0]["id"], "month-end")
+        self.assertEqual(state["activity"][0]["task"], "Login failed")
+        session = self.client.get("/api/office").get_json()
+        self.assertFalse(session["demo"])
+        self.assertEqual(session["bots"] and session["counts"]["working"], 1)
+
+        before = len(self.app.extensions["db"].bot_activity(100))
+        demo = self.client.get("/api/office?demo=1").get_json()
+        self.assertTrue(demo["demo"])
+        places = {item["place"] for item in demo["bots"]}
+        self.assertEqual(places, {"desk", "lounge", "waiting"})
+        self.assertTrue(any(item["stale"] for item in demo["bots"]))
+        self.assertTrue(any(item["quiet"] for item in demo["bots"]))
+        self.assertIn("Demo only", demo["bots"][0]["detail"])
+        self.assertEqual(len(self.app.extensions["db"].bot_activity(100)), before)
+        self.assertEqual(self.client.get("/api/office").get_json()["counts"]["working"], 1)
+
+        freeze(FROZEN + timedelta(minutes=15))
+        stale = self.client.get("/api/office").get_json()
+        don = next(item for item in stale["bots"] if item["id"] == "don")
+        self.assertTrue(don["stale"])
+        self.assertFalse(don["quiet"])
+        self.assertEqual(don["place"], "desk")
+        freeze(FROZEN + timedelta(hours=25))
+        quiet_body = self.client.get("/api/office").get_json()
+        quiet = next(item for item in quiet_body["bots"] if item["id"] == "don")
+        self.assertTrue(quiet["quiet"])
+        self.assertEqual(next(item for item in quiet_body["needs_you"] if item["id"] == "don")["status_label"], "Quiet")
+
+        self.app.extensions["db"].clear_bot_status("don")
+        self.app.extensions["db"].clear_bot_status("month-end")
+        self.app.extensions["db"].clear_bot_status("heavi")
+        cleared = {item["id"]: item["status"] for item in self.client.get("/api/office").get_json()["bots"]}
+        self.assertEqual(cleared["don"], "none")
+        self.assertEqual(self.app.extensions["db"].bot_activity(20), [])
+
     def test_healthz_is_public(self):
         res = self.client.get("/healthz")
         self.assertEqual(res.status_code, 200)
@@ -140,6 +255,10 @@ class DashboardSmoke(unittest.TestCase):
         self.assertEqual(self.client.delete("/api/monthend/attachments/abc").status_code, 401)
         self.assertEqual(self.client.get("/api/ingest/month-end/writebacks").status_code, 401)
         self.assertEqual(self.client.post("/api/ingest/month-end/writebacks/abc/result", json={}).status_code, 401)
+        self.assertEqual(self.client.get("/office").status_code, 302)
+        self.assertEqual(self.client.get("/api/office").status_code, 401)
+        self.assertEqual(self.client.post("/api/ingest/office/status", json={}).status_code, 401)
+        self.assertEqual(self.client.get("/api/ingest/office/status").status_code, 401)
         self.assertEqual(self.client.get("/vehicle-lease").status_code, 302)
         self.assertEqual(self.client.get("/api/vehicle-lease").status_code, 401)
         self.assertEqual(self.client.get("/api/ingest/vehicle-lease/registry").status_code, 401)

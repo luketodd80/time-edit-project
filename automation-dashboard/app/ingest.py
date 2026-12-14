@@ -11,6 +11,7 @@ from app.run_stage import HISTORY_LIMIT, STAGES, history_item, stage_view
 from app.uploads import resolve_request_file
 from app.vehicle_lease import UnitExists
 from app.catalog import by_id
+from app.office import OfficeError, record as record_office, snapshot as office_snapshot
 from app.month_end import MONTHS, decorate, done_text, parse_automation_badge, parse_completion_request, task_key_from
 from app.schedule import assign_slot, fmt_actual
 
@@ -728,3 +729,15 @@ def register(app):
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         return jsonify(ok=True, run=saved)
+
+    @app.post("/api/ingest/office/status")
+    def ingest_office_status():
+        try:
+            bot = record_office(_db(), _json(), current_app.config.get("DATA_DIR"))
+        except OfficeError as exc:
+            return jsonify(error=str(exc)), exc.status
+        return jsonify(ok=True, bot=bot)
+
+    @app.get("/api/ingest/office/status")
+    def ingest_office_state():
+        return jsonify(office_snapshot(_db(), current_app.config.get("DATA_DIR")))

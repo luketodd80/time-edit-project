@@ -81,6 +81,6 @@ def register(app):
 
     @app.after_request
     def no_store(resp):
-        if request.path.startswith("/api/") or request.path in ("/", "/login"):
+        if request.path.startswith("/api/") or request.path in ("/", "/login", "/office"):
             resp.headers["Cache-Control"] = "no-store"
         return resp

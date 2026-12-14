@@ -100,6 +100,25 @@ class DB:
             );
             CREATE INDEX IF NOT EXISTS run_request_stage_history_req
               ON run_request_stage_history(request_id, id);
+            CREATE TABLE IF NOT EXISTS bot_office_status (
+              bot_id TEXT PRIMARY KEY,
+              status TEXT NOT NULL,
+              task TEXT NOT NULL,
+              detail TEXT,
+              link TEXT,
+              updated_at TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS bot_office_activity (
+              id INTEGER PRIMARY KEY AUTOINCREMENT,
+              bot_id TEXT NOT NULL,
+              status TEXT NOT NULL,
+              task TEXT NOT NULL,
+              detail TEXT,
+              link TEXT,
+              at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS bot_office_activity_bot
+              ON bot_office_activity(bot_id, id);
             """
         )
         cols = {row[1] for row in self.conn.execute("PRAGMA table_info(run_requests)")}
@@ -329,6 +348,53 @@ class DB:
                 "INSERT INTO run_log (at, request_id, name, step, detail) VALUES (?, ?, ?, ?, ?)",
                 (at, request_id, name, step, detail),
             )
+
+    def set_bot_status(self, bot_id, status, task, detail, link, updated_at, keep=40):
+        with self._lock:
+            self.conn.execute(
+                """
+                INSERT INTO bot_office_status (bot_id, status, task, detail, link, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(bot_id) DO UPDATE SET
+                  status=excluded.status, task=excluded.task, detail=excluded.detail,
+                  link=excluded.link, updated_at=excluded.updated_at
+                """,
+                (bot_id, status, task, detail or "", link or "", updated_at),
+            )
+            self.conn.execute(
+                """
+                INSERT INTO bot_office_activity (bot_id, status, task, detail, link, at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (bot_id, status, task, detail or "", link or "", updated_at),
+            )
+            self.conn.execute(
+                """
+                DELETE FROM bot_office_activity
+                WHERE bot_id=? AND id NOT IN (
+                  SELECT id FROM bot_office_activity WHERE bot_id=? ORDER BY id DESC LIMIT ?
+                )
+                """,
+                (bot_id, bot_id, keep),
+            )
+
+    def bot_statuses(self):
+        with self._lock:
+            rows = self.conn.execute("SELECT * FROM bot_office_status").fetchall()
+        return [dict(r) for r in rows]
+
+    def bot_activity(self, limit=15):
+        with self._lock:
+            rows = self.conn.execute(
+                "SELECT * FROM bot_office_activity ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    def clear_bot_status(self, bot_id):
+        with self._lock:
+            self.conn.execute("DELETE FROM bot_office_status WHERE bot_id=?", (bot_id,))
+            self.conn.execute("DELETE FROM bot_office_activity WHERE bot_id=?", (bot_id,))
 
     def run_log(self, limit=200):
         with self._lock:

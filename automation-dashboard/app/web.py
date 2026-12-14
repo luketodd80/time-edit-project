@@ -25,6 +25,7 @@ from app.auth import clear_session, logged_in, password_ok, safe_next, set_sessi
 from app.catalog import annotated, apply_override, public_view
 from app.modules import MODULES
 from app.month_end import MONTHS, decorate, parse_automation_badge, parse_completion_request, task_key_from
+from app.office import snapshot as office_snapshot
 from app.schedule import build_day, fmt_last_run
 from app.settings_store import public_settings, save_settings
 from app.sync_hook import request_month_end_sync
@@ -201,6 +202,15 @@ def register(app):
     @app.get("/vehicle-lease")
     def vehicle_lease_page():
         return _page("vehicle_lease.html")
+
+    @app.get("/office")
+    def office_page():
+        return _page("office.html")
+
+    @app.get("/api/office")
+    def office_api():
+        demo = str(request.args.get("demo") or "").strip().lower() in {"1", "true", "yes"}
+        return jsonify(office_snapshot(_db(), current_app.config.get("DATA_DIR"), demo=demo))
 
     @app.get("/api/automations")
     def automations():

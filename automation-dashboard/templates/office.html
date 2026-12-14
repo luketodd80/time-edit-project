@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bot Office · The Service Company</title>
+<style>
+:root{
+  --navy:#00458C; --cobalt:#04213E; --red:#D71920;
+  --floor:#1b2838; --ink:#f4f7fb; --muted:#b7c4d6;
+  --amber:#f5b942; --ok:#3dff9a;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--ink); background:#031525;
+  font-family:-apple-system,Segoe UI,Roboto,sans-serif;
+  display:flex; flex-direction:column; min-height:100vh;
+}
+header{
+  background:var(--navy); color:#fff; display:flex; align-items:center; gap:14px;
+  padding:10px 16px; flex-wrap:wrap;
+}
+header h1{margin:0; font-size:22px; font-weight:800; letter-spacing:.01em}
+header .sub{opacity:.85; font-size:14px}
+header .spacer{flex:1}
+header a, header button{
+  color:#fff; background:transparent; border:2px solid rgba(255,255,255,.45);
+  border-radius:8px; padding:6px 12px; font-weight:800; font-size:15px;
+  text-decoration:none; cursor:pointer;
+}
+header a.on, header button.on{background:#fff; color:var(--navy); border-color:#fff}
+.live{background:var(--red); border-radius:999px; padding:2px 8px; font-size:12px; font-weight:800; letter-spacing:.08em}
+.clock{font-variant-numeric:tabular-nums; font-weight:800; font-size:16px}
+.stage{
+  flex:1; min-height:0; display:grid;
+  grid-template-columns:minmax(280px,360px) minmax(0,1fr);
+  gap:12px; padding:12px;
+}
+.panel{
+  background:var(--cobalt); border-radius:16px; padding:14px;
+  display:flex; flex-direction:column; gap:12px; min-height:0; overflow:hidden;
+  border:2px solid #0a3a73;
+}
+.block.grow{flex:1; min-height:0; display:flex; flex-direction:column}
+.live.demo{background:var(--amber); color:#3a2500}
+.demo-banner{
+  background:#3a2500; color:var(--amber); border:2px solid var(--amber);
+  border-radius:10px; padding:8px 10px; font-weight:800; font-size:15px;
+}
+.usage h2, .block h2{
+  margin:0 0 6px; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+}
+.placeholder{
+  margin:0; background:#03182e; border:2px dashed #3d5d86; border-radius:10px;
+  padding:10px 12px; color:#d5e2f2; font-size:16px; font-weight:700; line-height:1.35;
+}
+.counts{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.count{background:#06315f; border-radius:12px; padding:10px 12px; border-left:6px solid #9fb0c8}
+.count b{display:block; font-size:34px; line-height:1; font-variant-numeric:tabular-nums}
+.count span{font-size:14px; font-weight:800}
+.count small{display:block; color:var(--muted); font-size:12px; font-weight:700; margin-top:2px}
+.count.luke{border-left-color:var(--amber)}
+.count.err{border-left-color:var(--red)}
+.count.work{border-left-color:var(--ok)}
+.count.idle{border-left-color:#9fb0c8}
+.needs, .ticker{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px; overflow:auto; min-height:0}
+.needs li, .ticker li{
+  background:#06315f; border-radius:10px; padding:8px 10px; font-size:16px; line-height:1.3; font-weight:650;
+}
+.tag{
+  display:inline-block; font-size:12px; font-weight:800; letter-spacing:.04em;
+  padding:2px 7px; border-radius:999px; margin-right:6px; vertical-align:1px;
+}
+.tag.wait, .tag.quiet, .tag.stale{background:var(--amber); color:#3a2500}
+.tag.error{background:var(--red); color:#fff}
+.tag.working{background:#145c32; color:#d8ffe8}
+.tag.idle, .tag.none{background:#24344a; color:#d5e2f2}
+.empty-line{color:var(--muted); font-size:16px; font-weight:700; margin:0}
+.ticker time{display:block; color:var(--muted); font-size:12px; font-weight:800}
+.floor{
+  min-height:0; overflow:auto; border-radius:16px; padding:10px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.04), transparent 28px),
+    repeating-linear-gradient(90deg, #243044 0 16px, #1c2a3c 16px 32px);
+  display:grid; gap:10px;
+  grid-template-columns:1.15fr .85fr .85fr;
+  grid-template-areas:
+    "leadership luke luke"
+    "finance finance finance"
+    "shop shop marketing"
+    "lounge lounge personal";
+}
+.room{
+  background:rgba(6,14,28,.78); border:3px solid var(--room,#7eb6ff); border-radius:12px;
+  padding:8px 8px 10px; min-width:0;
+}
+.room h3{
+  margin:0 0 8px; font-size:13px; letter-spacing:.14em; text-transform:uppercase;
+  color:var(--room,#9cc3ff); font-weight:800;
+}
+.room.leadership{grid-area:leadership; --room:#e8c56b}
+.room.luke{grid-area:luke; --room:#9cc3ff}
+.room.finance{grid-area:finance; --room:#7eb6ff}
+.room.shop{grid-area:shop; --room:#8fd18a}
+.room.marketing{grid-area:marketing; --room:#d7a6ff}
+.room.personal{grid-area:personal; --room:#f0a0a0}
+.room.lounge{grid-area:lounge; --room:#e7c9a0}
+.desks, .seats, .waiting{display:flex; flex-wrap:wrap; gap:6px 8px; align-items:flex-end}
+.luke-spot{
+  width:120px; margin-bottom:8px; background:#0c2344; border:3px solid #9cc3ff; border-radius:8px;
+  padding:8px; text-align:center; font-weight:800;
+}
+.luke-spot small{display:block; color:#9cc3ff; letter-spacing:.08em; font-size:11px}
+.desk{width:84px; display:flex; flex-direction:column; align-items:center; gap:1px}
+.monitor{
+  width:42px; height:24px; background:#070d16; border:3px solid #5c6e86; border-radius:2px; position:relative;
+}
+.monitor:after{
+  content:""; position:absolute; left:14px; bottom:-6px; width:8px; height:6px; background:#5c6e86;
+}
+.desk.working .monitor{animation:screen 1s steps(2) infinite}
+.desk.error .monitor{box-shadow:inset 0 0 0 3px #7a1020}
+.desk.away .monitor{opacity:.45}
+.desk.away .plate{opacity:.55}
+@keyframes screen{
+  50%{box-shadow:inset 0 0 0 4px #1eea7a}
+}
+.slot{min-height:52px; display:flex; align-items:flex-end; justify-content:center}
+.plate{font-size:12px; font-weight:800; text-align:center; line-height:1.15; max-width:84px}
+.pawn{position:relative; cursor:pointer; background:none; border:0; padding:0; color:inherit}
+.pawn:focus{outline:2px solid #fff; outline-offset:2px}
+.pawn svg{display:block; image-rendering:pixelated; width:40px; height:54px}
+.pawn.working .arms{animation:type .4s steps(2) infinite}
+@keyframes type{50%{transform:translateY(1px)}}
+.pawn.stale{opacity:.42; filter:grayscale(.35)}
+.mark{
+  position:absolute; top:-6px; right:-10px; font-weight:900; font-size:16px; line-height:1;
+  border-radius:5px; padding:3px 5px; z-index:1;
+}
+.mark.wait, .mark.quiet{background:var(--amber); color:#3a2500}
+.mark.error{background:var(--red); color:#fff}
+.couch{
+  width:100%; min-height:36px; margin-bottom:6px; border-radius:8px 8px 4px 4px;
+  background:linear-gradient(#6b3e2e, #6b3e2e 10px, #8a5a3a 10px);
+  box-shadow:inset 0 -8px 0 #4a2a1e;
+}
+.cardpop{
+  position:fixed; z-index:30; display:none; width:min(320px, calc(100vw - 24px));
+  background:var(--cobalt); color:#fff; border:3px solid var(--navy); border-radius:14px;
+  padding:12px 14px; box-shadow:0 12px 40px #000a;
+}
+.cardpop.show{display:block}
+.cardpop h4{margin:0 0 4px; font-size:20px}
+.cardpop .dept{color:#9cc3ff; font-weight:800; font-size:14px; margin-bottom:8px}
+.cardpop p{margin:6px 0 0; font-size:16px; line-height:1.35}
+.cardpop a{color:#9cc3ff; font-weight:800}
+.errline{color:#ffb4b0; font-weight:800; margin:0}
+body.tv header h1{font-size:28px}
+body.tv .count b{font-size:46px}
+body.tv .count span, body.tv .needs li, body.tv .ticker li, body.tv .placeholder{font-size:20px}
+body.tv .stage{grid-template-columns:minmax(300px,400px) minmax(0,1fr)}
+@media (min-width:1600px) and (min-height:900px){
+  .pawn svg{width:52px; height:68px}
+  .desk{width:108px}
+  .plate{font-size:15px}
+  .room h3{font-size:15px}
+}
+@media (min-height:1000px){
+  body.tv .pawn svg{width:58px; height:76px}
+  body.tv .desk{width:116px}
+  body.tv .plate{font-size:16px}
+}
+@media (max-height:940px){
+  header{padding:6px 12px}
+  header h1{font-size:20px}
+  .stage{padding:8px; gap:8px}
+  .room{padding:6px}
+  .room h3{margin-bottom:4px}
+  .pawn svg{width:34px; height:44px}
+  .desk{width:74px}
+  .slot{min-height:42px}
+  .monitor{width:36px; height:18px}
+  .plate{font-size:12px}
+  body.tv .pawn svg{width:34px; height:44px}
+  body.tv .desk{width:74px}
+}
+@media (max-width:980px){
+  .stage{grid-template-columns:1fr; overflow:auto}
+  .floor{grid-template-columns:1fr; grid-template-areas:"leadership" "luke" "finance" "shop" "marketing" "personal" "lounge"}
+}
+@media (prefers-reduced-motion:reduce){
+  .desk.working .monitor, .pawn.working .arms{animation:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bot Office</h1>
+  <span class="live" id="liveBadge">LIVE</span>
+  <span class="sub">The Service Company</span>
+  <span class="clock" id="clock"></span>
+  <span class="spacer"></span>
+  <a id="modeLive" href="/office">Live</a>
+  <a id="modeDemo" href="/office?demo=1">Demo</a>
+  <button type="button" id="tvBtn">TV mode</button>
+  <a href="/">Dashboard</a>
+</header>
+<div class="stage">
+  <aside class="panel" id="panel">
+    <div class="demo-banner" id="demoBanner" hidden>DEMO · sample motion · nothing is saved</div>
+    <section class="usage">
+      <h2>Usage</h2>
+      <p class="placeholder">Not connected yet. No usage numbers.</p>
+    </section>
+    <div class="counts" id="counts"></div>
+    <section class="block grow">
+      <h2>Needs you</h2>
+      <ul class="needs" id="needs"></ul>
+    </section>
+    <section class="block grow">
+      <h2>Activity</h2>
+      <ul class="ticker" id="ticker"></ul>
+    </section>
+    <p class="errline" id="err" hidden></p>
+  </aside>
+  <div class="floor" id="floor"></div>
+</div>
+<div class="cardpop" id="card" role="dialog" aria-live="polite"></div>
+<script>
+const params=new URLSearchParams(location.search);
+const demo=params.get("demo")==="1";
+const POLL=20000;
+const ROOMS=[
+  ["leadership","Leadership"],
+  ["finance","Office & Finance"],
+  ["shop","Shop & Parts"],
+  ["marketing","Marketing & People"],
+  ["personal","Personal"]
+];
+if(demo){
+  document.getElementById("modeDemo").classList.add("on");
+  const badge=document.getElementById("liveBadge");
+  badge.textContent="DEMO";
+  badge.classList.add("demo");
+}else document.getElementById("modeLive").classList.add("on");
+if(params.get("tv")==="1")document.body.classList.add("tv");
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function tickClock(){
+  const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",hour:"numeric",minute:"2-digit",hour12:true}).format(new Date());
+  document.getElementById("clock").textContent=parts+" ET";
+}
+tickClock();
+setInterval(tickClock,1000);
+
+function sprite(look){
+  const shirt=look.shirt, hair=look.hair, skin=look.skin;
+  let extra="";
+  if(look.extra==="glasses") extra='<rect x="4" y="6" width="3" height="2" fill="none" stroke="#222" stroke-width="1"/><rect x="9" y="6" width="3" height="2" fill="none" stroke="#222" stroke-width="1"/><rect x="7" y="7" width="2" height="1" fill="#222"/>';
+  if(look.extra==="hat") extra='<rect x="4" y="0" width="8" height="2" fill="#222"/><rect x="3" y="2" width="10" height="1" fill="#222"/>';
+  if(look.extra==="headset") extra='<rect x="2" y="5" width="2" height="3" fill="#222"/><rect x="12" y="5" width="2" height="3" fill="#222"/><rect x="3" y="3" width="10" height="1" fill="#222"/>';
+  return `<svg viewBox="0 0 16 22" shape-rendering="crispEdges" aria-hidden="true">${extra}
+    <rect x="4" y="2" width="8" height="3" fill="${hair}"/>
+    <rect x="3" y="4" width="10" height="6" fill="${skin}"/>
+    <rect x="5" y="6" width="2" height="2" fill="#1b1b1b"/>
+    <rect x="9" y="6" width="2" height="2" fill="#1b1b1b"/>
+    <rect x="4" y="11" width="8" height="6" fill="${shirt}"/>
+    <g class="arms"><rect x="1" y="12" width="2" height="4" fill="${shirt}"/><rect x="13" y="12" width="2" height="4" fill="${shirt}"/></g>
+    <rect x="5" y="17" width="2" height="4" fill="#2a2a2a"/>
+    <rect x="9" y="17" width="2" height="4" fill="#2a2a2a"/>
+  </svg>`;
+}
+function mark(bot){
+  if(bot.marker==="error") return '<span class="mark error" aria-label="Error">!</span>';
+  if(bot.marker==="wait") return '<span class="mark wait" aria-label="Needs Luke">!</span>';
+  if(bot.quiet) return '<span class="mark quiet">quiet</span>';
+  return "";
+}
+
+const floor=document.getElementById("floor");
+const desks={};
+const pawns={};
+function buildFloor(data){
+  if(floor.dataset.ready) return;
+  floor.dataset.ready="1";
+  const byId={};
+  data.departments.forEach(d=>byId[d.id]=d);
+  const chunks=[];
+  ROOMS.forEach(([id,fallback])=>{
+    const dept=byId[id];
+    if(!dept) return;
+    const seats=(dept.bots||[]).map(b=>`<div class="desk away" id="desk-${esc(b.id)}"><div class="monitor"></div><div class="slot" data-slot="${esc(b.id)}"></div><div class="plate">${esc(b.short)}</div></div>`).join("");
+    chunks.push(`<section class="room ${esc(id)}"><h3>${esc(dept.name||fallback)}</h3><div class="desks">${seats}</div></section>`);
+  });
+  chunks.splice(1,0,`<section class="room luke"><h3>Luke's office</h3><div class="luke-spot">Luke<small>OFFICE</small></div><div class="waiting" id="waiting"></div></section>`);
+  const personalAt=chunks.findIndex(html=>html.includes('class="room personal"'));
+  const lounge=`<section class="room lounge"><h3>Lounge</h3><div class="couch"></div><div class="seats" id="lounge"></div></section>`;
+  if(personalAt>=0) chunks.splice(personalAt,0,lounge);
+  else chunks.push(lounge);
+  floor.innerHTML=chunks.join("");
+  data.bots.forEach(bot=>{
+    const btn=document.createElement("button");
+    btn.type="button";
+    btn.className="pawn";
+    btn.dataset.id=bot.id;
+    btn.innerHTML=sprite(bot.look)+'<span class="flags"></span>';
+    btn.addEventListener("click",ev=>{ev.stopPropagation(); pinCard(bot.id, btn);});
+    btn.addEventListener("mouseenter",()=>{if(!pinned) showCard(bot.id, btn);});
+    btn.addEventListener("focus",()=>showCard(bot.id, btn));
+    pawns[bot.id]=btn;
+    const slot=floor.querySelector(`[data-slot="${bot.id}"]`);
+    if(slot){desks[bot.id]=slot; slot.appendChild(btn);}
+  });
+}
+let pinned=null;
+let latest=null;
+function botById(id){return (latest&&latest.bots||[]).find(b=>b.id===id);}
+function placeAll(data){
+  latest=data;
+  const lounge=document.getElementById("lounge");
+  const waiting=document.getElementById("waiting");
+  data.bots.forEach(bot=>{
+    const pawn=pawns[bot.id];
+    if(!pawn) return;
+    pawn.className=`pawn ${bot.status}${bot.stale?" stale":""}${bot.quiet?" quiet":""}`;
+    pawn.setAttribute("aria-label", `${bot.name}, ${bot.status_label}`);
+    pawn.querySelector(".flags").innerHTML=mark(bot);
+    const desk=document.getElementById("desk-"+bot.id);
+    if(desk) desk.classList.toggle("away", bot.place!=="desk");
+    if(desk) desk.classList.toggle("working", bot.place==="desk" && bot.status==="working" && !bot.stale);
+    if(desk) desk.classList.toggle("error", bot.place==="desk" && bot.status==="error");
+    const home=bot.place==="waiting"?waiting:bot.place==="lounge"?lounge:desks[bot.id];
+    if(home && pawn.parentElement!==home) home.appendChild(pawn);
+  });
+}
+function showCard(id, anchor){
+  const bot=botById(id);
+  const card=document.getElementById("card");
+  if(!bot){card.classList.remove("show"); return;}
+  const link=bot.link?`<p><a href="${esc(bot.link)}" target="_blank" rel="noopener">Open link</a></p>`:"";
+  const detail=bot.detail?`<p>${esc(bot.detail)}</p>`:"";
+  const task=bot.task?esc(bot.task):"No task yet";
+  card.innerHTML=`<h4>${esc(bot.name)}</h4><div class="dept">${esc(bot.department)}${bot.role?" · "+esc(bot.role):""}</div><span class="tag ${esc(bot.status)}">${esc(bot.status_label)}</span><p>${task}</p>${detail}<p>${esc(bot.updated_label)}</p>${link}`;
+  const rect=anchor.getBoundingClientRect();
+  card.classList.add("show");
+  const width=card.offsetWidth, height=card.offsetHeight;
+  let left=Math.min(rect.right+8, window.innerWidth-width-8);
+  if(left<8) left=8;
+  let top=Math.max(8, rect.top);
+  if(top+height>window.innerHeight-8) top=Math.max(8, window.innerHeight-height-8);
+  card.style.left=left+"px";
+  card.style.top=top+"px";
+}
+function pinCard(id, anchor){
+  if(pinned===id){pinned=null; document.getElementById("card").classList.remove("show"); return;}
+  pinned=id;
+  showCard(id, anchor);
+}
+document.addEventListener("click",ev=>{
+  if(!pinned) return;
+  if(ev.target.closest(".cardpop")||ev.target.closest(".pawn")) return;
+  pinned=null;
+  document.getElementById("card").classList.remove("show");
+});
+
+function paintPanel(data){
+  document.getElementById("demoBanner").hidden=!data.demo;
+  const c=data.counts||{};
+  document.getElementById("counts").innerHTML=`
+    <div class="count luke"><b>${c.needs_luke||0}</b><span>Needs Luke</span></div>
+    <div class="count err"><b>${c.errors||0}</b><span>Errors</span></div>
+    <div class="count work"><b>${c.working||0}</b><span>Working</span>${c.stale?`<small>${c.stale} stale</small>`:""}</div>
+    <div class="count idle"><b>${c.idle||0}</b><span>Idle</span>${c.quiet?`<small>${c.quiet} quiet</small>`:""}</div>`;
+  const needs=data.needs_you||[];
+  document.getElementById("needs").innerHTML=needs.length?needs.map(n=>`<li><span class="tag ${esc(n.status)}">${esc(n.status_label)}</span>${esc(n.name)}<br>${esc(n.task||"No task")}</li>`).join(""):'<li class="empty-line">Nobody needs you right now.</li>';
+  const rows=data.activity||[];
+  document.getElementById("ticker").innerHTML=rows.length?rows.map(n=>`<li><time>${esc(n.at_label)}</time><span class="tag ${esc(n.status)}">${esc(n.status_label)}</span><b>${esc(n.short)}</b> ${esc(n.task)}</li>`).join(""):'<li class="empty-line">No status posts yet.</li>';
+}
+async function refresh(){
+  const err=document.getElementById("err");
+  try{
+    const res=await fetch("/api/office"+(demo?"?demo=1":""),{cache:"no-store"});
+    if(!res.ok) throw new Error("status "+res.status);
+    const data=await res.json();
+    err.hidden=true;
+    buildFloor(data);
+    placeAll(data);
+    paintPanel(data);
+    if(pinned && pawns[pinned]) showCard(pinned, pawns[pinned]);
+  }catch(e){
+    err.hidden=false;
+    err.textContent="Can't reach the office. Retrying.";
+  }
+}
+document.getElementById("tvBtn").addEventListener("click",async()=>{
+  document.body.classList.toggle("tv");
+  const on=document.body.classList.contains("tv");
+  document.getElementById("tvBtn").classList.toggle("on", on);
+  if(on && document.documentElement.requestFullscreen){
+    try{await document.documentElement.requestFullscreen();}catch(e){}
+  }else if(document.fullscreenElement && document.exitFullscreen){
+    try{await document.exitFullscreen();}catch(e){}
+  }
+});
+document.addEventListener("fullscreenchange",()=>{
+  if(!document.fullscreenElement){
+    document.body.classList.remove("tv");
+    document.getElementById("tvBtn").classList.remove("on");
+  }
+});
+refresh();
+setInterval(refresh, POLL);
+</script>
+</body>
+</html>

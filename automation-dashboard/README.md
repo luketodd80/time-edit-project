@@ -60,7 +60,8 @@ Attach a persistent disk mounted at `/var/data` (a 1 GB disk is enough) and set 
 
 Everything that has to survive a restart lives under `DATA_DIR`:
 
-- `dashboard.sqlite` — recorded runs, Run Now requests, pause/resume/retire, command log
+- `dashboard.sqlite` — recorded runs, Run Now requests, pause/resume/retire, command log, and Bot Office status plus its activity history
+- `office_roster.json` — optional replacement for the Bot Office roster. If this file is absent, the app uses the roster shipped in the repo.
 - `month_end_2026.csv` — latest sheet snapshot
 - `month_end_registry.json` — task identity, the permanent id (`ME-001`, …), standing notes, per-file notes, added file requirements, manual month status (Done / In progress / Skipped / Not started), the automation badge on each task (Manual / Run Now- Ready / New), which week groups are collapsed, which new lines have had the link suggestion dismissed, the captions for history files, and the sheet write-back queue
 - `uploads/` — files attached to Run Now
@@ -342,6 +343,25 @@ curl -s -X POST "$BASE/api/ingest/vehicle-lease/runs" \
 ```
 
 `PATCH /api/ingest/vehicle-lease/runs/2026-09` with `{"qbo_je":"1577201"}` sets the QuickBooks journal number after Don posts it. The signed-in page has the same field. An unknown month is `404`.
+
+### Bot Office status
+
+`POST /api/ingest/office/status` stores the latest status for one bot and appends a short activity line. The same bearer token as the other ingest routes is required. The session cookie is not accepted. `GET /api/ingest/office/status` returns the current office, including bots that have not reported yet.
+
+`bot` is the roster name (`Don · QuickBooks`, or a short name such as `Don`). `status` is `working`, `idle`, `waiting_on_luke`, or `error`. `task` is one short line. `detail` and `link` are optional. `link` must be `http` or `https`. An unknown bot is `404`. A bad status is `400`.
+
+A `working` post with no newer post for 10 minutes is marked stale. A bot with no post for 24 hours is marked quiet. Until the first post, the bot stays idle with `No reports yet`.
+
+The page is `/office` (login required). `?demo=1` cycles sample statuses in the browser response only. Demo data is not written to `dashboard.sqlite`. The roster shipped with the app is `office_roster.json` in this directory. To change it on a server without a deploy, put a file of the same shape at `DATA_DIR/office_roster.json`.
+
+Reporting rule, for a bot's instructions: When you start, finish, wait, or fail a task, POST one status to the Bot Office. Use your roster name as `bot`. `status` is `working`, `idle`, `waiting_on_luke`, or `error`. `task` is one short line a person can read across the shop. Add `detail` or a `link` only when it helps. Post again when the state changes, and at least every 10 minutes while you are working so the desk does not go stale. Post `idle` when you are done. If you need Luke, post `waiting_on_luke` and say what you need in `task`. If you are blocked, post `error`. Do not invent usage numbers. Send the dashboard ingest token as `Authorization: Bearer`.
+
+```bash
+curl -sS -X POST "$BASE/api/ingest/office/status" \
+  -H "Authorization: Bearer $INGEST_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"bot":"Don · QuickBooks","status":"working","task":"Posting the freight JE","detail":"JE 1601","link":"https://example.com/je"}'
+```
 
 ## Adding a tab
 
