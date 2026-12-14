@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { editsForSubmit, findingCanBeDecided, latestQueueEdit, lineRevealFocusId, queueRequestForSubmit, shopDayLock, signoffApplyBlock, signoffLineBlocks, submitRefusal, suggestionsNeedingDecision, type FullbayEditBatch, type ManagerCall, type RecordedSignoff } from "@/lib/fullbay-edit-queue";
 import { shopDayNeedsCall } from "@/lib/manager-decision";
 import { applyMoveTimeLeftovers, decisionsWithoutStaleMoveTime, isReopenedMoveTimeFinding, withoutStaleMoveTimeEdits } from "@/lib/move-time";
+import { withRecordedDecisions } from "@/lib/recorded-decisions";
 import { attest, buildPlan, buildSubmission, filterReports, markDone, mergeServerSignoffs, shopsInScope, signoffKey, submissionFingerprint, submitBlockers } from "@/lib/review";
 import { updateReview, useReviewSnapshot } from "@/lib/review-store";
 import { SEED } from "@/lib/seed";
@@ -389,7 +390,10 @@ export function Dashboard() {
   }
 
   const signoffRecords = recordedSignoffs(state.signoffs);
-  const needingDecision = suggestionsNeedingDecision(reports, state.decisions, reviewBatches, signoffRecords);
+  // Queue decisions fill a fresh browser. This browser's unsaved decisions stay on top.
+  // Submit still reads only state.decisions, so a preview is not sent until the manager submits it.
+  const displayDecisions = withRecordedDecisions(state.decisions, queueBatches ?? [], loadedReports);
+  const needingDecision = suggestionsNeedingDecision(reports, displayDecisions, reviewBatches, signoffRecords);
   const submitEdits = editsForSubmit(reviewBatches, buildPlan(reports, state.decisions).edits);
   const openFollowUps = needingDecision.filter((edit) => edit.followUp).map((edit) => ({ day: edit.day, shopId: edit.shopId }));
   const submitLock =
@@ -422,7 +426,7 @@ export function Dashboard() {
         shopId={state.shopId}
         days={state.days}
         signoffs={state.signoffs}
-        decisions={state.decisions}
+        decisions={displayDecisions}
         signoffError={signoffError}
         needsCall={(day) => shopDayNeedsCall(reviewBatches, day, shopsInScope(state.shopId, SEED))}
         applyBlocks={(day, shopId) => (queueBatches ? signoffLineBlocks(queueBatches, day, shopId) : [])}
@@ -455,7 +459,7 @@ export function Dashboard() {
           <ReviewView
             days={state.days}
             reports={reports}
-            decisions={state.decisions}
+            decisions={displayDecisions}
             submitError={submitError ?? queueError}
             submitLock={submitLock}
             isLocked={(day, shopId) => shopDayLock(queueBatches ?? [], signoffRecords, day, shopId) === "signed-off"}
@@ -489,7 +493,7 @@ export function Dashboard() {
             shopId={state.shopId}
             days={state.days}
             reports={reports}
-            decisions={state.decisions}
+            decisions={displayDecisions}
             submission={state.submission}
             stale={stale}
             batches={queueBatches ?? []}
