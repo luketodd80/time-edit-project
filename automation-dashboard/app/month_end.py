@@ -11,9 +11,10 @@ the Removed-from-sheet list. Notes, file requirements, and run history stay
 on the task key.
 
 Each task also has a permanent id, ME-001, ME-002, …, stored in the registry.
-The number is assigned once and never reused. A rename on the sheet looks like
-a removed line plus a new line; link_line moves the old id onto the new line
-and brings the notes, files, status, and badge with it.
+The number is assigned once and never reused. A change to only the Due week
+keeps that id and everything stored on it. A rename looks like a removed line
+plus a new line; link_line moves the old id onto the new line and brings the
+notes, files, status, and badge with it.
 """
 import csv
 import datetime
@@ -48,6 +49,223 @@ SEED_FILES = ("month_end_2026.csv", "month_end_registry.json", "month_end_candid
 
 def key(task, due):
     return " ".join(task.split()).lower() + "|" + " ".join(due.split()).lower()
+
+
+def task_name_key(task):
+    return " ".join(str(task or "").split()).lower()
+
+
+# Production rows whose Due week changed on 2026-12-14. The snapshot treated each
+# move as a removal plus a new line (ME-100, ME-101, ME-102). The originals were
+# only marked removed; this repair puts their ids back on the new week.
+DUE_WEEK_RELINKS = (
+    {"old_id": "ME-023", "new_id": "ME-100", "task": "Review Lunch Screen"},
+    {"old_id": "ME-031", "new_id": "ME-101", "task": "Create JE for Freight, see notes"},
+    {"old_id": "ME-032", "new_id": "ME-102", "task": "Create JE for Coast Fuel"},
+)
+_REPAIR_KEY = "due_week_relink_2026_12_14"
+_KEYED_BUCKETS = ("notes", "file_notes", "file_reqs", "completion", "automation", "link_dismissed")
+
+
+def plan_due_only_moves(reg, sheet):
+    """Pair a disappearing row with one new row when only the Due week changed.
+
+    Exact key matches stay put. A move is taken only when one active row of that
+    task name is leaving and exactly one new row of the same name is arriving,
+    and that new key has never been in the registry. Two leftovers, or a rename,
+    are left for the normal remove-and-add path.
+    """
+    tasks = reg.get("tasks") or {}
+    sheet_keys = {t["key"] for t in sheet}
+    by_name_sheet = {}
+    for row in sheet:
+        by_name_sheet.setdefault(task_name_key(row["task"]), []).append(row)
+    by_name_active = {}
+    for task_key, entry in tasks.items():
+        if entry.get("removed_at"):
+            continue
+        by_name_active.setdefault(task_name_key(entry.get("task")), []).append(task_key)
+    moves = []
+    for name, rows in by_name_sheet.items():
+        active = by_name_active.get(name) or []
+        arriving = [row for row in rows if row["key"] not in tasks]
+        leaving = [task_key for task_key in active if task_key not in sheet_keys]
+        if len(arriving) == 1 and len(leaving) == 1:
+            moves.append((leaving[0], arriving[0]))
+    return moves
+
+
+def relocate_task_entry(reg, old_key, new_key, sheet_row=None):
+    """Move a task's id and attached registry data onto a new due key.
+
+    The old key is removed. When new_key already exists, that duplicate's id is
+    retired and the original id wins. Descriptions and run details stay under
+    the original ME id.
+    """
+    tasks = reg.setdefault("tasks", {})
+    if old_key not in tasks:
+        raise KeyError(old_key)
+    if old_key == new_key:
+        entry = tasks[old_key]
+        return {"id": entry.get("me_id"), "old_key": old_key, "new_key": new_key, "retired_id": None}
+    new = tasks.get(new_key)
+    carried = {}
+    retired = None
+    badge = displayed_badge(reg, old_key, tasks[old_key]) if new is not None else None
+    if new is not None:
+        for field in ("task", "due", "assigned", "last_row", "last_seen"):
+            if new.get(field) is not None:
+                carried[field] = new.get(field)
+        retired = canonical_me_id(new.get("me_id"))
+    entry = tasks.pop(old_key)
+    if sheet_row is not None:
+        entry.update(
+            task=sheet_row["task"],
+            due=sheet_row["due"],
+            assigned=sheet_row["assigned"],
+            last_row=sheet_row["row"],
+        )
+    elif carried:
+        entry.update(carried)
+    if not entry.get("files_key"):
+        entry["files_key"] = old_key
+    entry.pop("removed_at", None)
+    tasks[new_key] = entry
+    if badge is not None:
+        reg.setdefault("automation", {})[new_key] = badge
+    kept_id = canonical_me_id(entry.get("me_id"))
+    if retired and retired != kept_id:
+        bucket = reg.setdefault("retired_me_ids", [])
+        if retired not in bucket:
+            bucket.append(retired)
+        descriptions = reg.get("descriptions")
+        if isinstance(descriptions, dict) and retired in descriptions and kept_id and kept_id not in descriptions:
+            descriptions[kept_id] = descriptions.pop(retired)
+        details = reg.get("run_details")
+        if isinstance(details, dict) and retired in details and kept_id and kept_id not in details:
+            details[kept_id] = details.pop(retired)
+    for name in _KEYED_BUCKETS:
+        bucket = reg.get(name)
+        if not isinstance(bucket, dict) or old_key not in bucket:
+            continue
+        bucket.pop(new_key, None)
+        bucket[new_key] = bucket.pop(old_key)
+    attachments = reg.get("attachments")
+    if isinstance(attachments, dict) and old_key in attachments:
+        dest = attachments.setdefault(new_key, {})
+        for month, items in attachments.pop(old_key).items():
+            dest.setdefault(month, []).extend(items or [])
+    for item in reg.get("writebacks") or []:
+        if not isinstance(item, dict) or item.get("task_key") != old_key:
+            continue
+        item["task_key"] = new_key
+        if kept_id:
+            item["id"] = kept_id
+        item["task"] = entry.get("task") or item.get("task")
+        item["due"] = entry.get("due") or item.get("due")
+        if entry.get("last_row") is not None:
+            item["row"] = entry.get("last_row")
+    ensure_me_ids(reg)
+    return {"id": kept_id, "old_key": old_key, "new_key": new_key, "retired_id": retired if retired != kept_id else None}
+
+
+def _retarget_run_requests(pairs):
+    """Point Run Now rows at a task's new due key. No-op outside an app."""
+    if not pairs:
+        return {}
+    try:
+        from flask import current_app, has_app_context
+        if not has_app_context():
+            return {}
+        db = current_app.extensions.get("db")
+    except RuntimeError:
+        return {}
+    if db is None:
+        return {}
+    counts = {}
+    for old_key, new_key in pairs:
+        counts[(old_key, new_key)] = db.retarget_task(old_key, new_key)
+    return counts
+
+
+def _same_task(entry, spec):
+    return task_name_key(entry.get("task")) == task_name_key(spec["task"])
+
+
+def _tasks_with_id(reg, me_id):
+    want = canonical_me_id(me_id)
+    found = []
+    for task_key, entry in (reg.get("tasks") or {}).items():
+        if canonical_me_id(entry.get("me_id")) == want:
+            found.append((task_key, entry))
+    return found
+
+
+def relink_due_week_pair(reg, spec):
+    """Reattach one known duplicate to its original id. Does not write the file."""
+    old_hits = _tasks_with_id(reg, spec["old_id"])
+    new_hits = _tasks_with_id(reg, spec["new_id"])
+    if not old_hits and not new_hits:
+        return {"status": "waiting", "old_id": spec["old_id"]}
+    active_old = [(k, e) for k, e in old_hits if not e.get("removed_at")]
+    named_old = [pair for pair in active_old if _same_task(pair[1], spec)]
+    if not new_hits and named_old:
+        return {"status": "already_ok", "old_id": spec["old_id"], "due": named_old[0][1].get("due"), "key": named_old[0][0]}
+    if not new_hits:
+        return {"status": "waiting", "old_id": spec["old_id"]}
+    if not old_hits:
+        if not any(_same_task(entry, spec) for _key, entry in new_hits):
+            return {"status": "waiting", "old_id": spec["old_id"]}
+        return {
+            "status": "lost",
+            "old_id": spec["old_id"],
+            "new_id": spec["new_id"],
+            "detail": f"{spec['old_id']} is not in the registry, so {spec['new_id']} was left in place",
+        }
+    removed_old = [(k, e) for k, e in old_hits if e.get("removed_at")]
+    active_new = [(k, e) for k, e in new_hits if not e.get("removed_at")]
+    if not removed_old or not active_new:
+        if active_old and active_new:
+            return {
+                "status": "mismatch",
+                "old_id": spec["old_id"],
+                "new_id": spec["new_id"],
+                "old_task": active_old[0][1].get("task"),
+                "new_task": active_new[0][1].get("task"),
+                "detail": "both ids are still on the sheet",
+            }
+        if named_old:
+            return {"status": "already_ok", "old_id": spec["old_id"], "due": named_old[0][1].get("due"), "key": named_old[0][0]}
+        return {"status": "waiting", "old_id": spec["old_id"]}
+    old_key, old = removed_old[0]
+    new_key, new = active_new[0]
+    if task_name_key(old.get("task")) != task_name_key(spec["task"]) or task_name_key(new.get("task")) != task_name_key(spec["task"]):
+        return {
+            "status": "mismatch",
+            "old_id": spec["old_id"],
+            "new_id": spec["new_id"],
+            "old_task": old.get("task"),
+            "new_task": new.get("task"),
+        }
+    had = {
+        "notes": old_key in (reg.get("notes") or {}),
+        "automation": (reg.get("automation") or {}).get(old_key),
+        "attachments": old_key in (reg.get("attachments") or {}),
+        "description": spec["old_id"] in (reg.get("descriptions") or {}),
+        "run_details": spec["old_id"] in (reg.get("run_details") or {}),
+        "completion": old_key in (reg.get("completion") or {}),
+    }
+    relocate_task_entry(reg, old_key, new_key)
+    return {
+        "status": "moved",
+        "old_id": spec["old_id"],
+        "new_id": spec["new_id"],
+        "task": spec["task"],
+        "due": reg["tasks"][new_key].get("due"),
+        "old_key": old_key,
+        "new_key": new_key,
+        "had": had,
+    }
 
 
 def due_norm(due):
@@ -177,7 +395,8 @@ def snapshot_refusal(reg, sheet):
     if not active:
         return None
     seen = {t["key"] for t in sheet}
-    would_remove = [k for k in active if k not in seen]
+    moving = {old_key for old_key, _row in plan_due_only_moves(reg, sheet)}
+    would_remove = [k for k in active if k not in seen and k not in moving]
     if len(would_remove) * 2 > len(active):
         return (
             f"snapshot would remove {len(would_remove)} of {len(active)} active tasks; "
@@ -735,7 +954,12 @@ class MonthEnd:
                 if reason:
                     raise ValueError(reason)
             seen = set()
-            added, removed, back = [], [], []
+            added, removed, back, moved = [], [], [], []
+            retargets = []
+            for old_key, row in plan_due_only_moves(reg, sheet):
+                relocate_task_entry(reg, old_key, row["key"], sheet_row=row)
+                retargets.append((old_key, row["key"]))
+                moved.append(row["task"])
             for t in sheet:
                 seen.add(t["key"])
                 entry = reg["tasks"].get(t["key"])
@@ -755,7 +979,7 @@ class MonthEnd:
                 if k not in seen and not entry.get("removed_at"):
                     entry["removed_at"] = now_s
                     removed.append(entry.get("task"))
-            changes = {"added": added, "removed": removed, "restored": back}
+            changes = {"added": added, "removed": removed, "restored": back, "moved": moved}
             reg["sheet_hash"] = digest
             reg["last_changes"] = changes
             prune_link_dismissals(reg)
@@ -765,6 +989,7 @@ class MonthEnd:
             fresh = previous is not None or any(changes.values()) or not reg.get("last_synced")
             if fresh:
                 reg["last_synced"] = now_s
+            _retarget_run_requests(retargets)
             self._write_reg(reg)
             return reg, sheet, changes
 
@@ -1071,38 +1296,10 @@ class MonthEnd:
                 raise ValueError("the new line is not on the sheet")
             if new_entry.get("first_seen") == reg.get("seeded_at"):
                 raise ValueError("only a new sheet line can be linked")
-            badge = displayed_badge(reg, old_key, old_entry)
-            for name in ("notes", "file_notes", "file_reqs", "completion", "automation"):
-                bucket = reg.get(name)
-                if isinstance(bucket, dict) and old_key in bucket:
-                    bucket[new_key] = bucket.pop(old_key)
-            atts = reg.get("attachments")
-            if isinstance(atts, dict) and old_key in atts:
-                dest = atts.setdefault(new_key, {})
-                for month, items in atts.pop(old_key).items():
-                    dest.setdefault(month, []).extend(items or [])
-            for item in reg.get("writebacks") or []:
-                if item.get("task_key") != old_key:
-                    continue
-                item["task_key"] = new_key
-                item["id"] = old_id
-                item["task"] = new_entry.get("task") or item.get("task")
-                item["due"] = new_entry.get("due") or item.get("due")
-                if new_entry.get("last_row") is not None:
-                    item["row"] = new_entry.get("last_row")
-            reg.setdefault("automation", {})[new_key] = badge
-            new_entry["first_seen"] = old_entry.get("first_seen") or new_entry.get("first_seen")
-            new_entry["files_key"] = old_entry.get("files_key") or old_key
-            temp_id = new_entry.get("me_id")
-            new_entry["me_id"] = old_id
-            if temp_id and temp_id != old_id:
-                retired = reg.setdefault("retired_me_ids", [])
-                if temp_id not in retired:
-                    retired.append(temp_id)
-            reg["tasks"].pop(old_key, None)
-            ensure_me_ids(reg)
+            result = relocate_task_entry(reg, old_key, new_key)
+            _retarget_run_requests([(old_key, new_key)])
             self._write_reg(reg)
-            return {"id": old_id, "old_key": old_key, "new_key": new_key}
+            return {"id": result["id"], "old_key": old_key, "new_key": new_key}
 
         return self._locked(run)
 
@@ -1120,6 +1317,51 @@ class MonthEnd:
             }
             self._write_reg(reg)
             return {"id": entry.get("me_id"), "task": entry.get("task"), "due": entry.get("due")}
+
+        return self._locked(run)
+
+    def repair_due_week_relinks(self):
+        """Put ME-023, ME-031, and ME-032 back on the weeks they moved to.
+
+        Idempotent. A database that never had those duplicate ids is left untouched.
+        """
+
+        def run():
+            reg = self._read_reg()
+            saved = ((reg.get("repairs") or {}).get(_REPAIR_KEY) or {}).get("pairs") or {}
+            pairs = dict(saved)
+            moved, lost, mismatch, already = [], [], [], []
+            changed = False
+            for spec in DUE_WEEK_RELINKS:
+                if pairs.get(spec["old_id"]) in ("moved", "already_ok", "lost", "mismatch"):
+                    continue
+                outcome = relink_due_week_pair(reg, spec)
+                if outcome["status"] == "waiting":
+                    continue
+                pairs[spec["old_id"]] = outcome["status"]
+                changed = True
+                if outcome["status"] == "moved":
+                    moved.append(outcome)
+                elif outcome["status"] == "lost":
+                    lost.append(outcome)
+                elif outcome["status"] == "mismatch":
+                    mismatch.append(outcome)
+                elif outcome["status"] == "already_ok":
+                    already.append(outcome)
+            if moved:
+                names = {item["task"] for item in moved}
+                changes = dict(reg.get("last_changes") or {})
+                for field in ("added", "removed", "restored"):
+                    changes[field] = [name for name in (changes.get(field) or []) if name not in names]
+                changes["moved"] = list(dict.fromkeys([*(changes.get("moved") or []), *(item["task"] for item in moved)]))
+                reg["last_changes"] = changes
+            counts = _retarget_run_requests([(item["old_key"], item["new_key"]) for item in moved])
+            for item in moved:
+                item["requests"] = counts.get((item["old_key"], item["new_key"]), 0)
+            if changed:
+                reg.setdefault("repairs", {})[_REPAIR_KEY] = {"pairs": pairs}
+                self._write_reg(reg)
+            return {"moved": moved, "lost": lost, "mismatch": mismatch, "already": already}
 
         return self._locked(run)
 

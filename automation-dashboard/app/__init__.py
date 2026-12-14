@@ -54,4 +54,10 @@ def create_app(overrides=None):
     register_web(app)
     register_ingest(app)
     app.logger.info("dashboard data directory %s", data)
+    with app.app_context():
+        summary = app.extensions["month_end"].repair_due_week_relinks()
+        if any(summary.get(name) for name in ("moved", "lost", "mismatch", "already")):
+            app.logger.info("due-week repair: %s", summary)
+        else:
+            app.logger.info("due-week repair: no-op")
     return app

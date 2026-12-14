@@ -223,12 +223,13 @@ class DB:
 
     def retarget_task(self, old_key, new_key):
         if not old_key or old_key == new_key:
-            return
+            return 0
         with self._lock:
-            self.conn.execute(
+            cur = self.conn.execute(
                 "UPDATE run_requests SET task_key=? WHERE task_key=?",
                 (new_key, old_key),
             )
+            return cur.rowcount
 
     def open_request_for(self, task_key):
         open_states = ("queued", "awaiting_approval", "approved")

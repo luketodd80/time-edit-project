@@ -683,6 +683,336 @@ class DashboardSmoke(unittest.TestCase):
         self.assertEqual(again["last_synced"], month["last_synced"])
         self.assertEqual(again["snapshot_id"], month["snapshot_id"])
 
+    def _post_sheet(self, rows):
+        buf = io.StringIO()
+        csv.writer(buf).writerows(rows)
+        res = self.client.post(
+            "/api/ingest/month-end",
+            data=buf.getvalue(),
+            headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "text/csv"},
+        )
+        self.assertEqual(res.status_code, 200, res.get_data(as_text=True))
+        return res.get_json()
+
+    def _seed_rows(self):
+        seed = (ROOT / "seed" / "month_end_2026.csv").read_text(encoding="utf-8")
+        return list(csv.reader(io.StringIO(seed)))
+
+    def test_due_only_move_keeps_the_me_id(self):
+        self.authed()
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        before = self.client.get("/api/monthend").get_json()
+        ids = {t["task"]: t["me_id"] for t in before["tasks"]}
+        lunch = next(t for t in before["tasks"] if t["task"] == "Review Lunch Screen")
+        self.assertEqual(lunch["due"], "3rd Week")
+        self.client.post("/api/monthend/note", json={"key": lunch["key"], "text": "stand at the screen"})
+        self.client.post("/api/monthend/description", json={"id": lunch["me_id"], "description": "Lunch steps"})
+        detail = self.client.post(
+            "/api/ingest/month-end/run-detail",
+            json={"id": lunch["me_id"], "month": "2026-10", "summary": "checked the screen"},
+            headers=headers,
+        )
+        self.assertEqual(detail.status_code, 200, detail.get_data(as_text=True))
+        self.client.post("/api/monthend/automation", json={"key": lunch["key"], "automation": "Run Now- Ready"})
+        marked = self.client.post("/api/monthend/completion", json={
+            "key": lunch["key"], "month": "October", "status": "done", "date": "2026-10-10", "note": "done early",
+        })
+        self.assertEqual(marked.status_code, 200, marked.get_data(as_text=True))
+        uploaded = self.client.post("/api/monthend/attachments", data={
+            "id": lunch["me_id"], "month": "2026-10", "caption": "lunch scan",
+            "file": (io.BytesIO(b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"), "scan.pdf", "application/pdf"),
+        })
+        self.assertEqual(uploaded.status_code, 200, uploaded.get_data(as_text=True))
+        queued = self.client.post("/api/monthend/run", json={"key": lunch["key"], "month": "October", "run_note": "before the move"})
+        self.assertEqual(queued.status_code, 200, queued.get_data(as_text=True))
+        rid = queued.get_json()["id"]
+        staged = self.client.post(
+            f"/api/ingest/run-requests/{rid}/status",
+            json={"stage": "waiting_on_luke", "waiting_on": "Luke", "detail": "look at lunch"},
+            headers=headers,
+        )
+        self.assertEqual(staged.status_code, 200, staged.get_data(as_text=True))
+
+        rows = self._seed_rows()
+        for row in rows[1:]:
+            if " ".join(row[3].split()) == "Review Lunch Screen":
+                row[0] = "4th Week"
+        changes = self._post_sheet(rows)["changes"]
+        self.assertIn("Review Lunch Screen", changes["moved"])
+        self.assertNotIn("Review Lunch Screen", changes["added"])
+        self.assertNotIn("Review Lunch Screen", changes["removed"])
+        month = self.client.get("/api/monthend").get_json()
+        moved = next(t for t in month["tasks"] if t["task"] == "Review Lunch Screen")
+        self.assertEqual(moved["me_id"], lunch["me_id"])
+        self.assertEqual(moved["due"], "4th Week")
+        self.assertFalse(moved["new"])
+        self.assertEqual(moved["automation"], "Run Now- Ready")
+        self.assertEqual(moved["note"]["text"], "stand at the screen")
+        self.assertEqual(moved["description"]["text"], "Lunch steps")
+        self.assertEqual(moved["run_details"][0]["summary"], "checked the screen")
+        self.assertEqual(moved["completion"]["October"]["status"], "done")
+        self.assertEqual(moved["completion"]["October"]["source"], "manual")
+        self.assertEqual(moved["attachments"]["2026-10"][0]["caption"], "lunch scan")
+        self.assertEqual(moved["open_request"]["rid"], rid)
+        self.assertEqual(moved["open_request"]["stage"]["stage"], "waiting_on_luke")
+        self.assertEqual(moved["open_request"]["stage"]["detail"], "look at lunch")
+        self.assertTrue(any(h.get("run_note") == "before the move" for h in moved["history"]))
+        self.assertFalse(any(t["task"] == "Review Lunch Screen" for t in month["removed"]))
+        self.assertEqual({t["task"]: t["me_id"] for t in month["tasks"]}, {**ids, "Review Lunch Screen": lunch["me_id"]})
+        backs = self.client.get("/api/ingest/month-end/writebacks", headers=headers).get_json()["writebacks"]
+        pending = next(item for item in backs if item["task"] == "Review Lunch Screen" and item["status"] == "pending")
+        self.assertEqual(pending["id"], lunch["me_id"])
+        self.assertEqual(pending["due"], "4th Week")
+
+        for row in rows[1:]:
+            if " ".join(row[3].split()) == "Review Lunch Screen":
+                row[0] = "3rd Week"
+        back = self._post_sheet(rows)
+        self.assertIn("Review Lunch Screen", back["changes"]["moved"])
+        returned = next(t for t in self.client.get("/api/monthend").get_json()["tasks"] if t["task"] == "Review Lunch Screen")
+        self.assertEqual(returned["me_id"], lunch["me_id"])
+        self.assertEqual(returned["due"], "3rd Week")
+        self.assertEqual(returned["open_request"]["rid"], rid)
+
+    def test_duplicate_task_name_moves_only_the_week_that_changed(self):
+        self.authed()
+        rows = self._seed_rows()
+        rows.append(["1st week", "", "Test", "Duplicate Week Task", "", "Luke", *([""] * 12)])
+        rows.append(["2nd Week", "", "Test", "Duplicate Week Task", "", "Luke", *([""] * 12)])
+        self._post_sheet(rows)
+        month = self.client.get("/api/monthend").get_json()
+        copies = [t for t in month["tasks"] if t["task"] == "Duplicate Week Task"]
+        self.assertEqual(sorted(t["due"] for t in copies), ["1st week", "2nd Week"])
+        kept = {t["due"]: t["me_id"] for t in copies}
+        others = {t["task"]: t["me_id"] for t in month["tasks"] if t["task"] != "Duplicate Week Task"}
+        for row in rows[1:]:
+            if row[3] == "Duplicate Week Task" and row[0] == "2nd Week":
+                row[0] = "3rd Week"
+        changes = self._post_sheet(rows)["changes"]
+        self.assertEqual(changes["moved"].count("Duplicate Week Task"), 1)
+        self.assertNotIn("Duplicate Week Task", changes["added"])
+        self.assertNotIn("Duplicate Week Task", changes["removed"])
+        after = self.client.get("/api/monthend").get_json()
+        copies = [t for t in after["tasks"] if t["task"] == "Duplicate Week Task"]
+        self.assertEqual(sorted(t["due"] for t in copies), ["1st week", "3rd Week"])
+        by_due = {t["due"]: t["me_id"] for t in copies}
+        self.assertEqual(by_due["1st week"], kept["1st week"])
+        self.assertEqual(by_due["3rd Week"], kept["2nd Week"])
+        self.assertEqual({t["task"]: t["me_id"] for t in after["tasks"] if t["task"] != "Duplicate Week Task"}, others)
+
+    def test_ambiguous_due_moves_and_renames_do_not_reuse_ids(self):
+        self.authed()
+        rows = self._seed_rows()
+        rows.append(["1st week", "", "Test", "Duplicate Week Task", "", "Luke", *([""] * 12)])
+        rows.append(["2nd Week", "", "Test", "Duplicate Week Task", "", "Luke", *([""] * 12)])
+        self._post_sheet(rows)
+        before = {t["due"]: t["me_id"] for t in self.client.get("/api/monthend").get_json()["tasks"] if t["task"] == "Duplicate Week Task"}
+        for row in rows[1:]:
+            if row[3] == "Duplicate Week Task" and row[0] == "1st week":
+                row[0] = "4th Week"
+            elif row[3] == "Duplicate Week Task" and row[0] == "2nd Week":
+                row[0] = "End of Month"
+        changes = self._post_sheet(rows)["changes"]
+        self.assertNotIn("Duplicate Week Task", changes["moved"])
+        self.assertEqual(changes["added"].count("Duplicate Week Task"), 2)
+        self.assertEqual(changes["removed"].count("Duplicate Week Task"), 2)
+        after = self.client.get("/api/monthend").get_json()
+        fresh = [t["me_id"] for t in after["tasks"] if t["task"] == "Duplicate Week Task"]
+        self.assertEqual(len(fresh), 2)
+        self.assertFalse(set(fresh) & set(before.values()))
+        self.assertEqual(sorted(t["me_id"] for t in after["removed"] if t["task"] == "Duplicate Week Task"), sorted(before.values()))
+
+        lunch = next(t for t in after["tasks"] if t["task"] == "Review Lunch Screen")
+        for row in rows[1:]:
+            if " ".join(row[3].split()) == "Review Lunch Screen":
+                row[0] = "Weekly"
+                row[3] = "Review Lunch Screen Renamed"
+        renamed = self._post_sheet(rows)["changes"]
+        self.assertNotIn("Review Lunch Screen", renamed["moved"])
+        self.assertNotIn("Review Lunch Screen Renamed", renamed["moved"])
+        self.assertIn("Review Lunch Screen Renamed", renamed["added"])
+        self.assertIn("Review Lunch Screen", renamed["removed"])
+        final = self.client.get("/api/monthend").get_json()
+        new_line = next(t for t in final["tasks"] if t["task"] == "Review Lunch Screen Renamed")
+        self.assertNotEqual(new_line["me_id"], lunch["me_id"])
+        self.assertTrue(new_line["new"])
+        self.assertEqual(next(t for t in final["removed"] if t["task"] == "Review Lunch Screen")["me_id"], lunch["me_id"])
+
+    def test_due_week_repair_restores_original_ids(self):
+        self.authed()
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        page = self.client.get("/api/monthend").get_json()
+        specs = [
+            ("Review Lunch Screen", "3rd Week", "4th Week", "ME-023", "ME-100", "lunch note"),
+            ("Create JE for Freight, see notes", "4th Week", "3rd Week", "ME-031", "ME-101", "freight note"),
+            ("Create JE for Coast Fuel", "4th Week", "3rd Week", "ME-032", "ME-102", "coast note"),
+        ]
+        prepared = []
+        for task, old_due, _new_due, _old_id, _new_id, note in specs:
+            row = next(t for t in page["tasks"] if t["task"] == task)
+            self.assertEqual(row["due"], old_due)
+            self.assertEqual(self.client.post("/api/monthend/note", json={"key": row["key"], "text": note}).status_code, 200)
+            self.assertEqual(self.client.post("/api/monthend/description", json={"id": row["me_id"], "description": note + " steps"}).status_code, 200)
+            detail = self.client.post(
+                "/api/ingest/month-end/run-detail",
+                json={"id": row["me_id"], "month": "2026-10", "summary": note + " ran"},
+                headers=headers,
+            )
+            self.assertEqual(detail.status_code, 200, detail.get_data(as_text=True))
+            self.assertEqual(self.client.post("/api/monthend/automation", json={"key": row["key"], "automation": "Run Now- Ready"}).status_code, 200)
+            marked = self.client.post("/api/monthend/completion", json={
+                "key": row["key"], "month": "October", "status": "done", "date": "2026-10-10", "note": note,
+            })
+            self.assertEqual(marked.status_code, 200, marked.get_data(as_text=True))
+            uploaded = self.client.post("/api/monthend/attachments", data={
+                "id": row["me_id"], "month": "2026-10", "caption": note,
+                "file": (io.BytesIO(b"%PDF-1.1\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF"), "scan.pdf", "application/pdf"),
+            })
+            self.assertEqual(uploaded.status_code, 200, uploaded.get_data(as_text=True))
+            queued = self.client.post("/api/monthend/run", json={"key": row["key"], "month": "October", "run_note": note})
+            self.assertEqual(queued.status_code, 200, queued.get_data(as_text=True))
+            rid = queued.get_json()["id"]
+            staged = self.client.post(
+                f"/api/ingest/run-requests/{rid}/status",
+                json={"stage": "waiting_on_luke", "waiting_on": "Luke", "detail": note},
+                headers=headers,
+            )
+            self.assertEqual(staged.status_code, 200, staged.get_data(as_text=True))
+            prepared.append((row, rid))
+
+        from app.month_end import key as task_key
+        reg_path = Path(self.tmp.name) / "month_end_registry.json"
+        reg = json.loads(reg_path.read_text(encoding="utf-8"))
+        wanted = {item[3] for item in specs} | {item[4] for item in specs}
+        stolen = []
+        held = {}
+        for (row, _rid), spec in zip(prepared, specs):
+            old_id = spec[3]
+            current = row["me_id"]
+            held[old_id] = {}
+            for bucket_name in ("descriptions", "run_details"):
+                bucket = reg.setdefault(bucket_name, {})
+                if current and current in bucket:
+                    held[old_id][bucket_name] = bucket.pop(current)
+            for item in reg.get("writebacks") or []:
+                if item.get("task_key") == row["key"]:
+                    item["id"] = old_id
+        for old_id, buckets in held.items():
+            for bucket_name, value in buckets.items():
+                reg[bucket_name][old_id] = value
+        for entry in reg["tasks"].values():
+            if entry.get("me_id") in wanted:
+                stolen.append(entry.get("task"))
+                entry.pop("me_id", None)
+        for (row, _rid), spec in zip(prepared, specs):
+            task, _old_due, new_due, old_id, new_id, _note = spec
+            entry = reg["tasks"][row["key"]]
+            entry["me_id"] = old_id
+            entry["removed_at"] = "2026-12-14T09:09:00-05:00"
+            reg["tasks"][task_key(task, new_due)] = {
+                "task": task,
+                "due": new_due,
+                "assigned": "Luke",
+                "me_id": new_id,
+                "first_seen": "2026-12-14T09:09:00-05:00",
+                "last_seen": "2026-12-14T09:09:00-05:00",
+                "last_row": (entry.get("last_row") or 2) + 80,
+            }
+        sheet_path = Path(self.tmp.name) / "month_end_2026.csv"
+        with sheet_path.open(encoding="utf-8", newline="") as fh:
+            rows = list(csv.reader(fh))
+        for sheet_row in rows[1:]:
+            name = " ".join(sheet_row[3].split()) if len(sheet_row) > 3 else ""
+            for task, _old_due, new_due, _old_id, _new_id, _note in specs:
+                if name == task:
+                    sheet_row[0] = new_due
+        buf = io.StringIO()
+        csv.writer(buf).writerows(rows)
+        raw = buf.getvalue().encode()
+        sheet_path.write_bytes(raw)
+        reg["sheet_hash"] = __import__("hashlib").sha256(raw).hexdigest()
+        reg["last_changes"] = {"added": [item[0] for item in specs], "removed": [item[0] for item in specs], "restored": []}
+        reg_path.write_text(json.dumps(reg), encoding="utf-8")
+        before_ids = {t["task"]: t["me_id"] for t in page["tasks"] if t["task"] not in {item[0] for item in specs} and t["task"] not in stolen}
+
+        with self.app.app_context():
+            summary = self.app.extensions["month_end"].repair_due_week_relinks()
+        self.assertEqual(sorted(item["old_id"] for item in summary["moved"]), ["ME-023", "ME-031", "ME-032"])
+        self.assertEqual(summary["lost"], [])
+        self.assertEqual(summary["mismatch"], [])
+        for item in summary["moved"]:
+            self.assertEqual(item["requests"], 1, item)
+            self.assertEqual(
+                item["had"],
+                {"notes": True, "automation": "Run Now- Ready", "attachments": True, "description": True, "run_details": True, "completion": True},
+                item,
+            )
+        saved = json.loads(reg_path.read_text(encoding="utf-8"))
+        self.assertEqual(saved["repairs"]["due_week_relink_2026_12_14"]["pairs"]["ME-023"], "moved")
+        self.assertEqual(saved["last_changes"]["added"], [])
+        self.assertEqual(saved["last_changes"]["removed"], [])
+        self.assertCountEqual(saved["last_changes"]["moved"], [item[0] for item in specs])
+        frozen = reg_path.read_bytes()
+        with self.app.app_context():
+            again = self.app.extensions["month_end"].repair_due_week_relinks()
+        self.assertEqual(again, {"moved": [], "lost": [], "mismatch": [], "already": []})
+        self.assertEqual(reg_path.read_bytes(), frozen)
+
+        month = self.client.get("/api/monthend").get_json()
+        expect = {"Review Lunch Screen": ("ME-023", "4th Week"), "Create JE for Freight, see notes": ("ME-031", "3rd Week"), "Create JE for Coast Fuel": ("ME-032", "3rd Week")}
+        for task, (me_id, due) in expect.items():
+            row = next(t for t in month["tasks"] if t["task"] == task)
+            note = next(item[5] for item in specs if item[0] == task)
+            self.assertEqual(row["me_id"], me_id)
+            self.assertEqual(row["due"], due)
+            self.assertFalse(row["new"])
+            self.assertEqual(row["automation"], "Run Now- Ready")
+            self.assertEqual(row["note"]["text"], note)
+            self.assertEqual(row["description"]["text"], note + " steps")
+            self.assertEqual(row["run_details"][0]["summary"], note + " ran")
+            self.assertEqual(row["completion"]["October"]["status"], "done")
+            self.assertEqual(row["attachments"]["2026-10"][0]["caption"], note)
+            self.assertEqual(row["open_request"]["stage"]["stage"], "waiting_on_luke")
+            self.assertEqual(row["open_request"]["stage"]["detail"], note)
+            self.assertTrue(any(h.get("run_note") == note for h in row["history"]))
+        live_ids = [t["me_id"] for t in month["tasks"] + month["removed"]]
+        self.assertFalse({"ME-100", "ME-101", "ME-102"} & set(live_ids))
+        self.assertTrue({"ME-100", "ME-101", "ME-102"} <= set(saved["retired_me_ids"]))
+        self.assertEqual({t["task"]: t["me_id"] for t in month["tasks"] if t["task"] in before_ids}, before_ids)
+
+    def test_due_week_repair_leaves_a_hard_deleted_id(self):
+        self.authed()
+        self.client.get("/api/monthend")
+        from app.month_end import key as task_key
+        reg_path = Path(self.tmp.name) / "month_end_registry.json"
+        reg = json.loads(reg_path.read_text(encoding="utf-8"))
+        for entry in reg["tasks"].values():
+            if entry.get("me_id") == "ME-023":
+                entry.pop("me_id")
+        duplicate = task_key("Review Lunch Screen", "4th Week")
+        reg["tasks"][duplicate] = {
+            "task": "Review Lunch Screen",
+            "due": "4th Week",
+            "assigned": "Luke",
+            "me_id": "ME-100",
+            "first_seen": "2026-12-14T09:09:00-05:00",
+            "last_seen": "2026-12-14T09:09:00-05:00",
+            "last_row": 200,
+        }
+        reg_path.write_text(json.dumps(reg), encoding="utf-8")
+        with self.app.app_context():
+            summary = self.app.extensions["month_end"].repair_due_week_relinks()
+        self.assertEqual(summary["moved"], [])
+        self.assertEqual(summary["lost"][0]["detail"], "ME-023 is not in the registry, so ME-100 was left in place")
+        kept = json.loads(reg_path.read_text(encoding="utf-8"))
+        self.assertEqual(kept["tasks"][duplicate]["me_id"], "ME-100")
+        self.assertNotIn("removed_at", kept["tasks"][duplicate])
+        frozen = reg_path.read_bytes()
+        with self.app.app_context():
+            again = self.app.extensions["month_end"].repair_due_week_relinks()
+        self.assertEqual(again["lost"], [])
+        self.assertEqual(reg_path.read_bytes(), frozen)
+
     def test_snapshot_refuses_empty_sheet_and_majority_removal(self):
         self.authed()
         before = self.client.get("/api/monthend").get_json()
