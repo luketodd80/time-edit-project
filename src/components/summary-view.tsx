@@ -54,7 +54,9 @@ export function SummaryView({
               : `Matches the confirmation recorded ${formatTimestamp(submission.submittedAt)}.`}
           </p>
         ) : (
-          <p className="mt-2 text-sm text-muted-foreground">Preview from the current decisions. Submit on Review to record the confirmation.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Includes decisions recorded for Fullbay. A change in this browser still previews on top until you submit it.
+          </p>
         )}
       </div>
 

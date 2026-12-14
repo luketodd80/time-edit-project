@@ -534,7 +534,7 @@ function DayRows({
               <span className="text-muted-foreground">{eligible ? "Eligible for a time edit." : `${statusLabel(order.status)}. Not eligible.`}</span>
             </p>
           ) : null}
-          {locked && recommendation && !queued ? <p className="mt-3 text-muted-foreground">Signed off. This decision is locked.</p> : null}
+          {locked && recommendation && !queued ? <p className="mt-3 text-muted-foreground">{lockedDecisionText(decision, recommendation.minutes, preview)}</p> : null}
           {finding.forgotClockOut ? (
             <ForgotClockOutChoices finding={finding} decision={decision} canDecide={canDecide} onDecision={onDecision} />
           ) : null}
@@ -661,6 +661,14 @@ function DayRows({
       ) : null}
     </>
   );
+}
+
+function lockedDecisionText(decision: Decision | undefined, minutes: number, preview: ReturnType<typeof appliedWindow> | null): string {
+  const locked = "Signed off. This decision is locked.";
+  if (decision?.kind === "reject") return `Rejected. Adds no SO hours. ${locked}`;
+  if (decision?.kind === "accept") return `Accepted. Adds ${formatDuration(minutes)} to SO hours. ${locked}`;
+  if (decision?.kind === "override" && preview?.valid) return `Overridden. Adds ${formatDuration(preview.minutes)} to SO hours. ${locked}`;
+  return locked;
 }
 
 /** Open a closed disclosure or dialog that contains the line before scrolling to it. */
