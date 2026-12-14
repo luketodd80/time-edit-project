@@ -4,53 +4,53 @@
       "id": "leadership",
       "name": "Leadership",
       "bots": [
-        {"id": "grok-bot", "name": "Grok Bot", "short": "Grok", "role": "primary/router", "aliases": ["Grok"], "look": {"shirt": "#4C8DFF", "hair": "#1a1a1a", "skin": "#e0ac69", "extra": "headset"}},
-        {"id": "ceo", "name": "CEO", "short": "CEO", "aliases": [], "look": {"shirt": "#111111", "hair": "#c4a574", "skin": "#f1c27d", "extra": ""}},
-        {"id": "eos", "name": "EOS", "short": "EOS", "aliases": [], "look": {"shirt": "#2e8b57", "hair": "#4a3728", "skin": "#c68642", "extra": ""}},
-        {"id": "second-brain", "name": "Second Brain Keeper", "short": "Brain", "aliases": ["Second Brain"], "look": {"shirt": "#7b5ea7", "hair": "#6b3a2a", "skin": "#8d5524", "extra": "glasses"}}
+        {"id": "grok-bot", "name": "Grok Bot", "short": "Grok", "role": "primary/router", "agentId": "31e9d2b7-7d7b-40c1-b1f9-41af38b13549", "aliases": ["Grok"], "look": {"shirt": "#4C8DFF", "hair": "#1a1a1a", "skin": "#e0ac69"}},
+        {"id": "ceo", "name": "CEO", "short": "CEO", "agentId": "70ef87a3-5c5a-4082-b001-2670c8c1878f", "aliases": [], "look": {"shirt": "#163a66", "hair": "#c4a574", "skin": "#f1c27d"}},
+        {"id": "eos", "name": "EOS", "short": "EOS", "agentId": "7eb29f24-9628-41ed-a27f-c77fe213d6c0", "aliases": [], "look": {"shirt": "#2e8b57", "hair": "#4a3728", "skin": "#c68642"}},
+        {"id": "second-brain", "name": "Second Brain Keeper", "short": "Brain", "agentId": "a1601139-e013-4ca2-b964-17161e6cfef9", "aliases": ["Second Brain"], "look": {"shirt": "#7b5ea7", "hair": "#6b3a2a", "skin": "#8d5524"}}
       ]
     },
     {
       "id": "finance",
       "name": "Office & Finance",
       "bots": [
-        {"id": "don", "name": "Don · QuickBooks", "short": "Don", "aliases": ["Don", "QuickBooks"], "look": {"shirt": "#1f4e79", "hair": "#3d2314", "skin": "#e0ac69", "extra": "glasses"}},
-        {"id": "month-end", "name": "Month-End", "short": "Month-End", "aliases": ["Month End"], "look": {"shirt": "#0e6b4f", "hair": "#222222", "skin": "#f1c27d", "extra": ""}},
-        {"id": "billing", "name": "Billing Assistant", "short": "Billing", "aliases": ["Billing"], "look": {"shirt": "#c47b2b", "hair": "#8b5a2b", "skin": "#c68642", "extra": ""}},
-        {"id": "missing-invoices", "name": "Missing Invoices", "short": "Invoices", "aliases": ["Invoices"], "look": {"shirt": "#b45309", "hair": "#222222", "skin": "#8d5524", "extra": ""}},
-        {"id": "tax", "name": "Tax", "short": "Tax", "aliases": [], "look": {"shirt": "#7f1d1d", "hair": "#d6d6d6", "skin": "#f1c27d", "extra": ""}},
-        {"id": "amber", "name": "Amber · Bamboo", "short": "Amber", "aliases": ["Amber", "Bamboo"], "look": {"shirt": "#e07a3d", "hair": "#c47b2b", "skin": "#e0ac69", "extra": ""}},
-        {"id": "flo", "name": "Flo · Email", "short": "Flo", "aliases": ["Flo"], "look": {"shirt": "#5b4b8a", "hair": "#f2d16b", "skin": "#f1c27d", "extra": "headset"}}
+        {"id": "don", "name": "Don · QuickBooks", "short": "Don", "agentId": "0bdc87a0-1c7e-4ba2-987d-060d1b2cd59f", "aliases": ["Don", "QuickBooks"], "look": {"shirt": "#1f4e79", "hair": "#3d2314", "skin": "#e0ac69"}},
+        {"id": "month-end", "name": "Month-End", "short": "Month-End", "agentId": "5061c392-f770-44b7-835a-85eba2d15217", "aliases": ["Month End"], "look": {"shirt": "#0e6b4f", "hair": "#222222", "skin": "#f1c27d"}},
+        {"id": "billing", "name": "Billing Assistant", "short": "Billing", "agentId": "35b76f23-c4eb-4b58-9f59-47e4128b0440", "aliases": ["Billing"], "look": {"shirt": "#c47b2b", "hair": "#8b5a2b", "skin": "#c68642"}},
+        {"id": "missing-invoices", "name": "Missing Invoices", "short": "Invoices", "agentId": "ec055a5f-1f87-4da0-9854-e810a2c1ac45", "aliases": ["Invoices"], "look": {"shirt": "#b45309", "hair": "#222222", "skin": "#8d5524"}},
+        {"id": "tax", "name": "Tax", "short": "Tax", "agentId": "97d79c2c-51b5-4756-8106-dfcbe08223ca", "aliases": [], "look": {"shirt": "#7f1d1d", "hair": "#d6d6d6", "skin": "#f1c27d"}},
+        {"id": "amber", "name": "Amber · Bamboo", "short": "Amber", "agentId": "d08f0219-5ffd-4ebb-8c12-a39b44487d44", "aliases": ["Amber", "Bamboo"], "look": {"shirt": "#e07a3d", "hair": "#c47b2b", "skin": "#e0ac69"}},
+        {"id": "flo", "name": "Flo · Email", "short": "Flo", "agentId": "0ab78225-aee0-4231-98b7-729c3a96b513", "aliases": ["Flo"], "look": {"shirt": "#5b4b8a", "hair": "#f2d16b", "skin": "#f1c27d"}}
       ]
     },
     {
       "id": "shop",
       "name": "Shop & Parts",
       "bots": [
-        {"id": "chris", "name": "Chris · Fullbay", "short": "Chris", "aliases": ["Chris", "Fullbay"], "look": {"shirt": "#1d4e89", "hair": "#2b2118", "skin": "#c68642", "extra": "hat"}},
-        {"id": "ed", "name": "Ed (Parts)", "short": "Ed", "aliases": ["Ed"], "look": {"shirt": "#3f6212", "hair": "#5c4033", "skin": "#8d5524", "extra": ""}},
-        {"id": "warranty", "name": "Warranty", "short": "Warranty", "aliases": [], "look": {"shirt": "#9a3412", "hair": "#111111", "skin": "#e0ac69", "extra": ""}},
-        {"id": "po-dash", "name": "Purchase Order Dashboard", "short": "PO Dash", "aliases": ["PO Dashboard", "Purchase Order Dashboard Project"], "look": {"shirt": "#155e75", "hair": "#4a3728", "skin": "#c68642", "extra": ""}},
-        {"id": "time-edit", "name": "Time Edit Project", "short": "Time Edit", "aliases": ["Time Edit"], "look": {"shirt": "#1e3a5f", "hair": "#222222", "skin": "#f1c27d", "extra": ""}},
-        {"id": "servco", "name": "Servco 2.0", "short": "Servco", "aliases": ["Servco"], "look": {"shirt": "#3f3f46", "hair": "#a8a29e", "skin": "#e0ac69", "extra": ""}},
-        {"id": "heavi", "name": "Heavi", "short": "Heavi", "aliases": [], "look": {"shirt": "#365314", "hair": "#1c1917", "skin": "#8d5524", "extra": "hat"}}
+        {"id": "chris", "name": "Chris · Fullbay", "short": "Chris", "agentId": "947aed18-baed-4525-8ed2-82fbdaef9b81", "aliases": ["Chris", "Fullbay"], "look": {"shirt": "#1d4e89", "hair": "#2b2118", "skin": "#c68642"}},
+        {"id": "ed", "name": "Ed · Parts", "short": "Ed", "agentId": "082587ff-a28f-42bb-bdfa-f3dcfcc7549e", "aliases": ["Ed", "Ed (Parts)"], "look": {"shirt": "#3f6212", "hair": "#5c4033", "skin": "#8d5524"}},
+        {"id": "warranty", "name": "Warranty", "short": "Warranty", "agentId": "1ab9398b-283e-4318-bd09-e53d1078b70c", "aliases": [], "look": {"shirt": "#9a3412", "hair": "#111111", "skin": "#e0ac69"}},
+        {"id": "po-dash", "name": "PO Dashboard", "short": "PO Dashboard", "agentId": "f3a20d22-4244-4594-a8f2-e11800576b63", "aliases": ["Purchase Order Dashboard", "Purchase Order Dashboard Project", "PO Dash"], "look": {"shirt": "#155e75", "hair": "#4a3728", "skin": "#c68642"}},
+        {"id": "time-edit", "name": "Time Edit Project", "short": "Time Edit", "agentId": "6e3b04f0-54c6-4ac6-b199-b5cb081d6d2b", "aliases": ["Time Edit"], "look": {"shirt": "#1e3a5f", "hair": "#222222", "skin": "#f1c27d"}},
+        {"id": "servco", "name": "Servco 2.0", "short": "Servco", "agentId": "3b1b0dde-b3a2-47f5-b599-96ff5f7c20f6", "aliases": ["Servco"], "look": {"shirt": "#3f3f46", "hair": "#a8a29e", "skin": "#e0ac69"}},
+        {"id": "heavi", "name": "Heavi", "short": "Heavi", "agentId": "4a2ed551-e938-4edb-8fc7-80aedade9051", "aliases": [], "look": {"shirt": "#365314", "hair": "#1c1917", "skin": "#8d5524"}}
       ]
     },
     {
       "id": "marketing",
       "name": "Marketing & People",
       "bots": [
-        {"id": "nathan", "name": "Nathan · Marketing", "short": "Nathan", "aliases": ["Nathan"], "look": {"shirt": "#6d28d9", "hair": "#1c1917", "skin": "#c68642", "extra": ""}},
-        {"id": "ads", "name": "Google Ads", "short": "Ads", "aliases": ["Ads"], "look": {"shirt": "#b45309", "hair": "#444444", "skin": "#f1c27d", "extra": ""}},
-        {"id": "recruiter", "name": "Recruiter", "short": "Recruiter", "aliases": [], "look": {"shirt": "#be185d", "hair": "#3f2e22", "skin": "#e0ac69", "extra": ""}},
-        {"id": "lunch", "name": "Lunch Screens", "short": "Lunch", "aliases": ["Lunch"], "look": {"shirt": "#ca8a04", "hair": "#222222", "skin": "#f1c27d", "extra": ""}}
+        {"id": "nathan", "name": "Nathan · Marketing", "short": "Nathan", "agentId": "31b9d693-74e9-4502-a651-7ff03359fe48", "aliases": ["Nathan"], "look": {"shirt": "#6d28d9", "hair": "#1c1917", "skin": "#c68642"}},
+        {"id": "ads", "name": "Google Ads", "short": "Ads", "agentId": "38708622-e0cc-449b-8596-e6e64468f13b", "aliases": ["Ads"], "look": {"shirt": "#b45309", "hair": "#444444", "skin": "#f1c27d"}},
+        {"id": "recruiter", "name": "Recruiter", "short": "Recruiter", "agentId": "4e1fe72d-11f9-45e8-a90e-2e97d080c017", "aliases": [], "look": {"shirt": "#be185d", "hair": "#3f2e22", "skin": "#e0ac69"}},
+        {"id": "lunch", "name": "Lunch Screens", "short": "Lunch", "agentId": "4f7b7e32-70dc-436d-8958-f5f2e30f126f", "aliases": ["Lunch"], "look": {"shirt": "#ca8a04", "hair": "#222222", "skin": "#f1c27d"}}
       ]
     },
     {
       "id": "personal",
       "name": "Personal",
       "bots": [
-        {"id": "personal", "name": "Luke's Personal Bot", "short": "Personal", "aliases": ["Personal Bot"], "look": {"shirt": "#00458C", "hair": "#1a1a1a", "skin": "#e0ac69", "extra": "headset"}}
+        {"id": "personal", "name": "Luke's Personal Bot", "short": "Personal", "agentId": "10002255-80d3-477c-af99-5e049deb3b05", "aliases": ["Personal Bot"], "look": {"shirt": "#00458C", "hair": "#1a1a1a", "skin": "#e0ac69"}}
       ]
     }
   ]

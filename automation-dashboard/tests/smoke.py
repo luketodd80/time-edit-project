@@ -118,9 +118,18 @@ class DashboardSmoke(unittest.TestCase):
         self.assertIn('href="/office"', page)
         office = self.client.get("/office").get_data(as_text=True)
         self.assertIn("Bot Office", office)
-        self.assertIn("Not connected yet. No usage numbers.", office)
+        self.assertIn("Needs you", office)
+        self.assertIn("Stuck", office)
+        self.assertIn("Gone quiet", office)
+        self.assertIn("Latest activity", office)
+        self.assertIn("three.module.js", office)
+        self.assertIn("Sample data", office)
+        self.assertNotIn("lounge", office.lower())
         self.assertIn("TV mode", office)
-        self.assertIn("Needs Luke", office)
+        script = self.client.get("/static/office.js").get_data(as_text=True)
+        self.assertIn("Open chat", script)
+        self.assertIn("grokbot://app/v1/agent?id=", script)
+        self.assertEqual(self.client.get("/static/vendor/three.module.js").status_code, 200)
 
         headers = {"Authorization": f"Bearer {TOKEN}"}
         denied = self.client.post("/api/ingest/office/status", json={"bot": "Don", "status": "working", "task": "x"})
@@ -154,6 +163,7 @@ class DashboardSmoke(unittest.TestCase):
         bot = posted.get_json()["bot"]
         self.assertEqual(bot["id"], "don")
         self.assertEqual(bot["name"], "Don · QuickBooks")
+        self.assertEqual(bot["agentId"], "0bdc87a0-1c7e-4ba2-987d-060d1b2cd59f")
         self.assertEqual(bot["place"], "desk")
         self.assertFalse(bot["stale"])
         again = self.client.post(
@@ -191,6 +201,11 @@ class DashboardSmoke(unittest.TestCase):
         self.assertTrue(demo["demo"])
         places = {item["place"] for item in demo["bots"]}
         self.assertEqual(places, {"desk", "lounge", "waiting"})
+        self.assertEqual(sum(1 for item in demo["bots"] if item["status"] == "waiting_on_luke"), 2)
+        self.assertEqual(sum(1 for item in demo["bots"] if item["status"] == "error"), 1)
+        self.assertEqual(sum(1 for item in demo["bots"] if item["quiet"]), 1)
+        self.assertGreaterEqual(sum(1 for item in demo["bots"] if item["status"] == "working"), 3)
+        self.assertGreaterEqual(sum(1 for item in demo["bots"] if item["status"] == "idle"), 3)
         self.assertTrue(any(item["stale"] for item in demo["bots"]))
         self.assertTrue(any(item["quiet"] for item in demo["bots"]))
         self.assertIn("Demo only", demo["bots"][0]["detail"])

@@ -40,13 +40,6 @@ _STATUS_ALIASES = {
     "failed": "error",
     "stuck": "error",
 }
-_DEMO_TASKS = {
-    "working": "Working a sample task",
-    "idle": "Nothing running",
-    "waiting_on_luke": "Needs a yes to continue",
-    "error": "Sample error, not a real failure",
-}
-_DEMO_CYCLE = ("working", "idle", "waiting_on_luke", "error", "working", "idle")
 
 
 class OfficeError(ValueError):
@@ -80,6 +73,7 @@ def load_roster(path=None):
                 "name": " ".join(str(raw.get("name") or "").split()),
                 "short": " ".join(str(raw.get("short") or raw.get("name") or "").split()),
                 "role": " ".join(str(raw.get("role") or "").split()),
+                "agentId": _agent_id(raw.get("agentId")),
                 "aliases": [str(a).strip() for a in (raw.get("aliases") or []) if str(a).strip()],
                 "look": raw.get("look") if isinstance(raw.get("look"), dict) else {},
                 "department": dept.get("name") or "",
@@ -147,6 +141,13 @@ def parse_link(raw):
     if parsed.scheme not in ("http", "https") or not parsed.netloc or any(c.isspace() for c in text):
         raise OfficeError("link must be an http or https URL")
     return text
+
+
+def _agent_id(raw):
+    text = str(raw or "").strip()
+    if re.fullmatch(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", text):
+        return text
+    return ""
 
 
 def _hex(value, default):
@@ -218,6 +219,7 @@ def annotate(bot, row, moment):
         "name": bot["name"],
         "short": bot["short"],
         "role": bot["role"],
+        "agentId": bot.get("agentId") or "",
         "department": bot["department"],
         "department_id": bot["department_id"],
         "look": {
@@ -324,25 +326,35 @@ def view(roster, status_rows, activity_rows, moment, demo=False):
     }
 
 
+# Fixed sample so ?demo=1 always shows every state. Nothing is stored.
+_DEMO_FIXED = {
+    "grok-bot": ("working", 12, "Routing a sample queue"),
+    "ceo": ("working", 2, "Working a sample task"),
+    "eos": ("working", 4, "Working a sample task"),
+    "month-end": ("working", 1, "Working a sample task"),
+    "chris": ("working", 3, "Working a sample task"),
+    "nathan": ("working", 5, "Working a sample task"),
+    "flo": ("working", 6, "Working a sample task"),
+    "don": ("error", 8, "Sample error, not a real failure"),
+    "amber": ("waiting_on_luke", 3, "Needs a yes to continue"),
+    "lunch": ("waiting_on_luke", 4, "Needs a yes to continue"),
+    "heavi": ("idle", 25 * 60, "Last sample check-in"),
+}
+
+
 def _demo_rows(roster, moment):
     """Fake statuses for ?demo=1. Nothing here is stored."""
-    phase = int(moment.timestamp()) // 20
     bots = [bot for dept in roster["departments"] for bot in dept["bots"]]
     status_rows = []
     activity = []
     for index, bot in enumerate(bots):
-        if bot["id"] == "grok-bot":
-            status = "working"
-            updated = moment - datetime.timedelta(minutes=12)
-            task = "Routing a sample queue"
-        elif bot["id"] == "heavi":
-            status = "idle"
-            updated = moment - datetime.timedelta(hours=25)
-            task = "Last sample check-in"
+        if bot["id"] in _DEMO_FIXED:
+            status, minutes, task = _DEMO_FIXED[bot["id"]]
+            updated = moment - datetime.timedelta(minutes=minutes)
         else:
-            status = _DEMO_CYCLE[(index + phase) % len(_DEMO_CYCLE)]
-            updated = moment - datetime.timedelta(minutes=(index % 5))
-            task = _DEMO_TASKS[status]
+            status = "idle"
+            task = "Nothing running"
+            updated = moment - datetime.timedelta(minutes=20 + index)
         stamp = updated.isoformat(timespec="seconds")
         status_rows.append({
             "bot_id": bot["id"],
@@ -352,7 +364,7 @@ def _demo_rows(roster, moment):
             "link": "",
             "updated_at": stamp,
         })
-        if index < 8:
+        if bot["id"] in ("flo", "amber", "don", "heavi", "grok-bot"):
             activity.append({
                 "bot_id": bot["id"],
                 "status": status,
