@@ -100,7 +100,7 @@ The run shows on the daily board for that Eastern calendar date.
 
 `GET /api/ingest/run-requests`
 
-Returns requests in `queued`, `awaiting_approval`, or `approved`. Each item includes the task, the log-under month, standing notes, the note for this run, whether it is a QuickBooks write, and the attached files.
+Returns requests in `queued`, `awaiting_approval`, or `approved`. Each item includes the task, the log-under month, standing notes, the note for this run, whether it is a QuickBooks write, and the attached files. A file looks like `{"id": 0, "name": "bamboo.xlsx", "need": "Bamboo payroll report (Month-to-Date, all pay schedules)", "file_note": "month to date", "size": 13, "type": "application/vnd.ms-excel", "download_path": "/api/ingest/run-requests/mr…/files/0"}`. `GET download_path` with the same `Authorization: Bearer $INGEST_TOKEN` returns the bytes. The dashboard session is not accepted on that path.
 
 `GET /api/ingest/run-requests/<id>` returns one request.
 
@@ -139,6 +139,8 @@ curl -s -X POST "$BASE/api/ingest/run-requests/$ID/status" \
 The current stage keeps its start time when the same stage is posted again, so the age on the dashboard does not reset. A different stage starts that clock over. Fields you leave out stay as they are; send `""` to clear `waiting_on`, `detail`, or `link`. Each post is appended to a history of the last 20. `GET /api/ingest/run-requests/<id>/status` returns `{ok, request}` where `request.stage` is the current stage (or `null`) and `request.history` is oldest first. `GET /api/ingest/run-requests/<id>` includes the same `stage` and `history`.
 
 On the Month-end tab the Run Now column shows the stage and its age, for example `Waiting on Luke · 4 days`. Amber means the stage is at least 24 hours old. Red means it is at least 3 days old, or the stage is `blocked`. The **Stalled · 24h+ or blocked** card counts open runs on Luke's lines whose stage is blocked or at least 24 hours old. A run with no stage is not counted. Clicking the flag opens the stage, who it is waiting on, when it started, the detail, the link, the history, and the request id.
+
+**Run Now** is the place to attach files. The panel has one slot for each file the task needs, an optional extra-file slot, and the note for this run. **Start run** stays off until every required file is attached and names the ones still missing. Those files are stored on the run request. Files already saved on a month's history stay listed there. `POST /api/ingest/month-end/attachment` is unchanged.
 
 ### Push a month-end snapshot
 

@@ -354,27 +354,36 @@ function startRun(id){const t=OD.tasks.find(x=>x.id===id);if(!t||t.ladder!=='rea
 let MF=null;
 const fsz=n=>n<1024?n+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(1)+' MB';
 const extOf=n=>{const i=n.lastIndexOf('.');return i<0?'':n.slice(i).toLowerCase()};
-function openRun(t,opts){MF={t,opts,runNote:'',editStanding:false,items:(t.files.needs||[]).map(n=>({need:n,file:null,ok:false,warn:''}))};drawFiles();fmodal.classList.remove('hidden')}
+function openRun(t,opts){MF={t,opts,runNote:'',editStanding:false,items:(t.files.needs||[]).map(n=>({need:n,file:null,ok:false,warn:''})),extras:[{file:null}]};drawFiles();fmodal.classList.remove('hidden')}
 function closeFiles(){MF=null;fmodal.classList.add('hidden')}
 function attach(i,f){if(!MF||!f)return;const it=MF.items[i],ty=it.need.types||[],e=extOf(f.name);
  it.file=f;it.ok=!ty.length||ty.includes(e);it.warn=it.ok?'':`Wrong type: ${e||'no extension'}. Expected ${ty.join(' / ')}.`;drawFiles()}
+function attachExtra(i,f){if(!MF||!f)return;MF.extras[i].file=f;if(i===MF.extras.length-1)MF.extras.push({file:null});drawFiles()}
 function stamp2(n){return n&&n.edited_at?`Last edited ${fmtTs(n.edited_at)}`:''}
-function drawFiles(){const t=MF.t,ready=MF.items.every(it=>!it.need.required||it.ok),sn=t.note&&t.note.text;
+function missingNeeds(){return MF.items.filter(it=>it.need.required&&!it.ok).map(it=>it.need.name)}
+function drawFiles(){const t=MF.t,missing=missingNeeds(),ready=!missing.length,sn=t.note&&t.note.text;
  const standing=MF.editStanding?`<textarea id="mStanding" class=notebox rows=3 placeholder="Instructions for the bot every time this task runs">${esc(sn||'')}</textarea><div class=nrow><button class=ok onclick="saveStandingFromModal()">Save</button><button onclick="MF.editStanding=false;drawFiles()">Cancel</button></div>`
   :(sn?`<div class=noteview>${esc(sn)}</div><div class=nstamp>${stamp2(t.note)} · <a href="#" onclick="MF.editStanding=true;drawFiles();return false">Edit</a></div>`:`<div class=nstamp>No standing notes yet · <a href="#" onclick="MF.editStanding=true;drawFiles();return false">Edit</a></div>`);
- fmodalBody.innerHTML=`<h3>${MF.items.length?'Files needed for ':'Run '}${esc(t.task)}</h3><div class=fsub>Row ${t.row} · logs under ${esc(MF.opts.month)} (cell ${t.cols[MONTHS.indexOf(MF.opts.month)]}${t.row})${t.qbo_write?' · QBO write: needs your approval':''}</div>
- <div class=standing><b>Your standing notes</b> <span class=muted2>(instructions for the bot every run)</span>${standing}</div>`+
- (t.files&&t.files.note?`<div class=fnote>${esc(t.files.note)}</div>`:'')+
- MF.items.map((it,i)=>`<div class="fitem ${it.ok?'fok':''}"><div class=fhead><span class=fchk>${it.ok?'&#10003;':''}</span><b>${esc(it.need.name)}</b> <span class="freq ${it.need.required?'':'fopt'}">${it.need.required?'Required':'Optional'}</span></div>
+ const slots=MF.items.map((it,i)=>`<div class="fitem ${it.ok?'fok':''}"><div class=fhead><span class=fchk>${it.ok?'&#10003;':''}</span><b>${esc(it.need.name)}</b> <span class="freq ${it.need.required?'':'fopt'}">${it.need.required?'Required':'Optional'}</span></div>
   <div class=fhint><b>Where to get it:</b> ${esc(it.need.hint)||'–'}</div><div class=fhint><b>Accepted:</b> ${(it.need.types||[]).join(' / ')||'any type'}${it.need.last_used?` · <b>Last used:</b> ${esc(it.need.last_used)}`:''}</div>
   <label class=fdrop id="fdrop-${i}" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');attach(${i},event.dataTransfer.files[0])">
    <input type=file id="finput-${i}" accept="${(it.need.types||[]).join(',')}" onchange="attach(${i},this.files[0])" style="display:none">
    ${it.file?`<span class=fname>${esc(it.file.name)}</span> <span class=fmeta>${fsz(it.file.size)} · ${esc(it.file.type||extOf(it.file.name)||'unknown type')}</span> <u>Replace</u>`:'Drag the file here or <u>Choose file</u>'}</label>
   ${it.warn?`<div class=fwarn>&#9888; ${esc(it.warn)}</div>`:''}
-  <div class=fnoteline><b>File note:</b> <input id="mfn-${i}" class=fnote-in value="${esc(it.need.note&&it.need.note.text||'')}" placeholder="e.g. use the Month-to-Date version" onblur="saveFileNoteModal(${i})"> <span class=nstamp>${stamp2(it.need.note)}</span></div></div>`).join('')+
+  <div class=fnoteline><b>File note:</b> <input id="mfn-${i}" class=fnote-in value="${esc(it.need.note&&it.need.note.text||'')}" placeholder="e.g. use the Month-to-Date version" onblur="saveFileNoteModal(${i})"> <span class=nstamp>${stamp2(it.need.note)}</span></div></div>`).join('');
+ const extras=MF.extras.map((it,i)=>`<div class="fitem ${it.file?'fok':''}"><div class=fhead><span class=fchk>${it.file?'&#10003;':''}</span><b>Add another file</b> <span class="freq fopt">Optional</span></div>
+  <div class=fhint>An extra file for this run. Not required.</div>
+  <label class=fdrop ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="event.preventDefault();this.classList.remove('over');attachExtra(${i},event.dataTransfer.files[0])">
+   <input type=file onchange="attachExtra(${i},this.files[0])" style="display:none">
+   ${it.file?`<span class=fname>${esc(it.file.name)}</span> <span class=fmeta>${fsz(it.file.size)}</span> <u>Replace</u>`:'Drag a file here or <u>Choose file</u>'}</label></div>`).join('');
+ fmodalBody.innerHTML=`<h3>Run ${esc(t.task)}</h3><div class=fsub>Row ${t.row} · logs under ${esc(MF.opts.month)} (cell ${t.cols[MONTHS.indexOf(MF.opts.month)]}${t.row})${t.qbo_write?' · QBO write: needs your approval':''}</div>
+ <div class=standing><b>Your standing notes</b> <span class=muted2>(instructions for the bot every run)</span>${standing}</div>`+
+ (t.files&&t.files.note?`<div class=fnote>${esc(t.files.note)}</div>`:'')+
+ (slots?`<h4 style="margin:12px 0 6px">Files needed</h4>`+slots:'')+extras+
  `<div class=runnote><b>Notes for this run</b> <span class=muted2>(optional, saved with this run's history)</span><textarea id="mRunNote" class=notebox rows=2 placeholder="Anything special about this run" oninput="MF.runNote=this.value">${esc(MF.runNote)}</textarea></div>
- ${MF.items.length?`<div class=fnote>Files are saved on this server with the Run Now request. Nothing is written to the Google Sheet or QuickBooks.</div>`:''}
- <div class=factions><button onclick="closeFiles()">Cancel</button><button class=frun id=fRunBtn ${ready?'':'disabled'} onclick="runFromModal()">Run</button></div>`}
+ <div class=fnote>Files are saved on this server with the Run Now request. Nothing is written to the Google Sheet or QuickBooks.</div>
+ ${missing.length?`<div class=fwarn id=fMissing>Still need: ${missing.map(esc).join(', ')}</div>`:''}
+ <div class=factions><button onclick="closeFiles()">Cancel</button><button class=frun id=fRunBtn ${ready?'':'disabled'} onclick="runFromModal()">Start run</button></div>`}
 async function postNote(path,body){const r=await (await fetch(path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();if(r.monthend)OD=r.monthend;return r}
 function taskById(id){return OD.tasks.find(x=>x.id===id)}
 async function saveStandingFromModal(){const v=mStanding.value;await postNote('/api/monthend/note',{key:MF.t.key,text:v});MF.t=taskById(MF.t.id);MF.editStanding=false;drawFiles();renderOd()}
@@ -387,12 +396,14 @@ async function saveFileNote(id,i){const t=taskById(id),n=t.files.needs[i],el=doc
 const b64=f=>new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(String(rd.result).split(',')[1]||'');rd.onerror=rej;rd.readAsDataURL(f)});
 async function runFromModal(){if(!MF)return;const fnEls=MF.items.map((_,i)=>document.getElementById('mfn-'+i));
  for(let i=0;i<fnEls.length;i++)await saveFileNoteModal(i);
- const {t,opts}=MF,att=MF.items.filter(it=>it.file&&it.ok),runNote=(document.getElementById('mRunNote')||{}).value||MF.runNote||'';
+ const missing=missingNeeds();if(missing.length){drawFiles();return}
+ const {t,opts}=MF,runNote=(document.getElementById('mRunNote')||{}).value||MF.runNote||'';
+ const chosen=MF.items.filter(it=>it.file&&it.ok).map(it=>({file:it.file,need:it.need.name,file_note:(it.need.note&&it.need.note.text)||''})).concat(MF.extras.filter(it=>it.file).map(it=>({file:it.file,need:'',file_note:''})));
  fRunBtn.disabled=true;fRunBtn.textContent='Queuing…';
  let files=[];
- try{files=await Promise.all(att.map(async it=>({name:it.file.name,type:it.file.type,size:it.file.size,need:it.need.name,file_note:(it.need.note&&it.need.note.text)||'',data_b64:await b64(it.file)})))}catch(e){fRunBtn.disabled=false;fRunBtn.textContent='Run';alert('Could not read a file.');return}
+ try{files=await Promise.all(chosen.map(async it=>({name:it.file.name,type:it.file.type,size:it.file.size,need:it.need,file_note:it.file_note,data_b64:await b64(it.file)})))}catch(e){fRunBtn.disabled=false;fRunBtn.textContent='Start run';alert('Could not read a file.');return}
  const r=await (await fetch('/api/monthend/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key:t.key,month:opts.month,run_note:runNote,files})})).json();
- if(r.error){fRunBtn.disabled=false;fRunBtn.textContent='Run';alert(r.error);return}
+ if(r.error){fRunBtn.disabled=false;fRunBtn.textContent='Start run';alert(r.error);return}
  closeFiles();if(r.monthend)OD=r.monthend;delete cache[DASH.today];renderOd()}
 const NOTEICON='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-1px"><path d="M4 4h12l4 4v12H4z"/><path d="M8 11h8M8 15h6"/></svg>';
 const CLIP='<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" style="vertical-align:-1px"><path d="M21 11l-8.5 8.5a5 5 0 01-7-7L14 4a3.5 3.5 0 015 5l-8.5 8.5a2 2 0 01-3-3L15 7"/></svg>';
@@ -488,10 +499,10 @@ function runCell(t){if(t.ladder!=='ready')return `<span class=muted2>Not on Run 
  const prev=last&&(last.state==='succeeded'||last.state==='failed')?`<div class="rs ${last.state==='succeeded'?'rs-ok':'rs-bad'}">${last.state==='succeeded'?'&#10003; ':'&#10007; '}${esc(last.result)}</div>`:'';
  return `<button class=rn onclick="startRun('${t.id}')">Run Now</button><div class=rnopt><label title="Which month column the done date goes in">Log under <select id="mo-${t.id}">${opts}</select></label></div>`+prev}
 function monthLabel(iso){const m=/^(\d{4})-(\d{2})$/.exec(iso||'');if(!m)return iso||'';const name=MONTHS[Number(m[2])-1]||m[2];return name+' '+m[1]}
-function monthIsoOf(name){const i=MONTHS.indexOf(name);if(i<0)return '';const year=String((DASH&&DASH.today)||'2026-01-01').slice(0,4);return year+'-'+String(i+1).padStart(2,'0')}
 function historyMonths(t){const seen=[];const add=iso=>{if(/^\d{4}-(0[1-9]|1[0-2])$/.test(iso||'')&&seen.indexOf(iso)<0)seen.push(iso)};
- (t.history||[]).forEach(h=>add(h.month_iso));Object.keys(t.attachments||{}).forEach(add);add(monthIsoOf(odM));return seen.sort().reverse()}
-const ATT_HINT='You can also send the file to the Month-End bot in chat and say which month.';
+ (t.history||[]).forEach(h=>add(h.month_iso));Object.keys(t.attachments||{}).forEach(add);return seen.sort().reverse()}
+function runFileLine(h){if(h.file_links&&h.file_links.length)return '<br><span class=muted2>Files: '+h.file_links.map(f=>`<a href="${esc(f.url)}">${esc(f.name)}</a>`).join(', ')+'</span>';
+ return h.files?`<br><span class=muted2>Files: ${esc(h.files)}</span>`:''}
 function attKind(a){const ct=(a.content_type||'').toLowerCase();const name=(a.name||'').toLowerCase();
  if(ct==='application/pdf'||name.endsWith('.pdf'))return 'pdf';
  if(ct==='text/csv'||name.endsWith('.csv'))return 'csv';
@@ -502,35 +513,18 @@ function attStrip(atts){return '<div class=thumbs>'+atts.map(a=>{const cap=esc(a
  const file=kind==='image'?`<button type=button class=thumbbtn data-src="${esc(a.url)}" data-cap="${cap}" onclick="openAtt(this)" title="${cap||name}"><img src="${esc(a.url)}" alt="${cap||name}"></button>`
   :`<a class=pdflink href="${esc(a.url)}" target="_blank" rel="noopener" title="${cap||name}"><span class="pdfchip ${kind}">${kind==='pdf'?'PDF':kind==='csv'?'CSV':kind==='xlsx'?'XLSX':'FILE'}</span><span class=pdfname>${name}</span></a>`;
  return `<figure class=thumb>${file}${cap?`<figcaption>${cap}</figcaption>`:''}<button type=button class=thumbx onclick="deleteAttachment('${esc(a.id)}')">Delete</button></figure>`}).join('')+'</div>'}
-function attachForm(t, iso){if(!t||!/^ME-\d{3,6}$/.test(t.me_id||'')||!/^\d{4}-\d{2}$/.test(iso||''))return '';
- return `<form class=attform data-me="${esc(t.me_id)}" data-key="${esc(t.key||'')}" data-month="${esc(iso)}" onclick="event.stopPropagation()" onsubmit="return uploadAttachment(event)"><span class=attfor>Attach to ${esc(monthLabel(iso))}</span><input type=file name=file accept=".pdf,.png,.jpg,.jpeg,.xlsx,.csv,application/pdf,image/png,image/jpeg,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-label="File to attach for ${esc(monthLabel(iso))}" required><input type=text name=caption maxlength=300 placeholder="Caption (optional)" aria-label="Caption"><button type=submit>Attach file</button></form>`}
-function attachHint(){return `<div class=botthint>${esc(ATT_HINT)}</div>`}
-function monthAttachBlock(t, iso){const files=((t.attachments||{})[iso])||[];
- return `<div class=matt><div class=muted2>${esc(monthLabel(iso))}</div>${files.length?attStrip(files):''}${attachForm(t, iso)}</div>`}
-async function uploadAttachment(ev){ev.preventDefault();ev.stopPropagation();const form=ev.currentTarget;const file=form.file&&form.file.files&&form.file.files[0];
- if(!file){alert('Choose a PDF, PNG, JPEG, XLSX, or CSV file.');return false}
- if(!/\.(pdf|png|jpe?g|xlsx|csv)$/i.test(file.name||'')){alert('File must be a PDF, PNG, JPEG, XLSX, or CSV.');return false}
- if(file.size>10*1024*1024){alert('File is over 10 MB.');return false}
- const body=new FormData();body.append('id',form.getAttribute('data-me')||'');const key=form.getAttribute('data-key');if(key)body.append('key',key);
- body.append('month',form.getAttribute('data-month')||'');body.append('file',file);body.append('caption',(form.caption&&form.caption.value)||'');
- const btn=form.querySelector('button');if(btn)btn.disabled=true;
- try{const res=await fetch('/api/monthend/attachments',{method:'POST',body});let r={};try{r=await res.json()}catch(e){r={error:res.status===413?'File is over 10 MB.':'Upload failed.'}}
-  if(!res.ok||r.error){alert(r.error||'Upload failed.');return false}if(r.monthend)OD=r.monthend;renderOd()}
- finally{if(btn)btn.disabled=false}
- return false}
 function openAtt(btn){attFull.src=btn.getAttribute('data-src');attCap.textContent=btn.getAttribute('data-cap')||'';attView.classList.remove('hidden')}
 function closeAtt(){attView.classList.add('hidden');attFull.removeAttribute('src')}
 async function deleteAttachment(id){if(!confirm('Delete this file?'))return;
  const r=await (await fetch('/api/monthend/attachments/'+id,{method:'DELETE'})).json();
  if(r.error){alert(r.error);return}if(r.monthend)OD=r.monthend;renderOd()}
 function histHtml(t){const H=t.history||[];const groups=t.attachments||{};const used={};
- const li=(h,i)=>{let extra='';if(h.month_iso&&!used[h.month_iso]){used[h.month_iso]=1;const files=groups[h.month_iso]||[];extra=(files.length?attStrip(files):'')+attachForm(t,h.month_iso)}
-  return `<li class=hclick title="Open this run in the side panel" onclick="openPanelRun(event,'${t.id}',${i})"><b>${esc(h.when)}</b> · ${esc(h.state)} · ${esc(h.result)}${h.approved_in?`<br><span class=rnote>Approved in ${esc(h.approved_in)}</span>`:''}${h.files?`<br><span class=muted2>Files: ${esc(h.files)}</span>`:''}${h.run_note?`<br><span class=rnote>Run note: ${esc(h.run_note)}</span>`:''}${h.standing?`<br><span class=muted2>Standing notes used: ${esc(h.standing)}</span>`:''}${extra}</li>`};
+ const li=(h,i)=>{let extra='';if(h.month_iso&&!used[h.month_iso]){used[h.month_iso]=1;const files=groups[h.month_iso]||[];extra=files.length?attStrip(files):''}
+  return `<li class=hclick title="Open this run in the side panel" onclick="openPanelRun(event,'${t.id}',${i})"><b>${esc(h.when)}</b> · ${esc(h.state)} · ${esc(h.result)}${h.approved_in?`<br><span class=rnote>Approved in ${esc(h.approved_in)}</span>`:''}${runFileLine(h)}${h.run_note?`<br><span class=rnote>Run note: ${esc(h.run_note)}</span>`:''}${h.standing?`<br><span class=muted2>Standing notes used: ${esc(h.standing)}</span>`:''}${extra}</li>`};
  const rows=H.map(li);
- historyMonths(t).forEach(iso=>{if(used[iso])return;used[iso]=1;const files=groups[iso]||[];const click=t.id?` class=hclick onclick="openPanelRun(event,'${t.id}','m:${iso}')"`:'';
-  rows.push(`<li${click}><b>${esc(monthLabel(iso))}</b> · ${files.length?'files':'no run yet'}${files.length?attStrip(files):''}${attachForm(t, iso)}</li>`)});
- const list=rows.length?'<ul class=hist>'+rows.join('')+'</ul>':'<span class=muted2>No runs yet.</span>';
- return list+attachHint()}
+ historyMonths(t).forEach(iso=>{if(used[iso])return;const files=groups[iso]||[];if(!files.length)return;used[iso]=1;const click=t.id?` class=hclick onclick="openPanelRun(event,'${t.id}','m:${iso}')"`:'';
+  rows.push(`<li${click}><b>${esc(monthLabel(iso))}</b> · files${attStrip(files)}</li>`)});
+ return rows.length?'<ul class=hist>'+rows.join('')+'</ul>':'<span class=muted2>No runs yet.</span>'}
 
 let odSel=null,odRun=null,stageSel=null,descEdit=false,VL=null;
 function selTask(ev,id){if(ev&&ev.target.closest('button,select,input,textarea,a,label,form,.attform,.linkbox,.cmpform,.thumbs'))return;
@@ -569,11 +563,10 @@ function runView(t){let r=null,h=null,iso=null;
  let o=`<button class=pback onclick="odRun=null;renderPanel()">&#8592; ${esc(t.me_id||'')} task definition</button><h3>${esc(t.task)}</h3><div class=muted2>Run · ${esc(r&&r.when||h&&h.when||monthLabel(iso))}${r&&r.status?' · '+esc(r.status):h?' · '+esc(h.state):''}</div><h4>Summary</h4><div class=psum>${pdText(summary)}</div>`;
  if(r&&r.facts&&r.facts.length)o+='<h4>Key facts</h4><dl>'+r.facts.map(f=>pRow(f.label,esc(f.value))).join('')+'</dl>';
  if(r&&r.details)o+=`<h4>Details</h4><div class=pdet>${pdText(r.details)}</div>`;
- if(h&&!r)o+=`<h4>Details</h4><dl>${pRow('Result',esc(h.result))}${pRow('Approved in',esc(h.approved_in))}${pRow('Files',esc(h.files))}${pRow('Run note',esc(h.run_note))}${pRow('Standing notes',esc(h.standing))}</dl>`;
+ if(h&&!r)o+=`<h4>Details</h4><dl>${pRow('Result',esc(h.result))}${pRow('Approved in',esc(h.approved_in))}${pRow('Files',h.file_links&&h.file_links.length?h.file_links.map(f=>`<a href="${esc(f.url)}">${esc(f.name)}</a>`).join(', '):esc(h.files))}${pRow('Run note',esc(h.run_note))}${pRow('Standing notes',esc(h.standing))}</dl>`;
  const files=(r&&r.files)||[];if(files.length)o+='<h4>Files used</h4><ul>'+files.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>';
  const links=(r&&r.links)||[];if(links.length)o+='<h4>Links</h4><ul>'+links.map(l=>`<li><a href="${esc(l.url)}" target=_blank rel=noopener>${esc(l.label||l.url)}</a></li>`).join('')+'</ul>';
  o+='<h4>Screenshots &amp; attachments</h4>'+(atts.length?attStrip(atts):'<span class=muted2>None attached.</span>');
- if(/^\d{4}-\d{2}$/.test(iso||''))o+=attachForm(t, iso)+attachHint();
  if(t.me_id==='ME-030')o+='<h4>Vehicle-lease runs</h4>'+vlRuns();
  return o}
 function taskView(t){const d=t.description&&t.description.text;const a=autoOf(t);
@@ -584,7 +577,8 @@ function taskView(t){const d=t.description&&t.description.text;const a=autoOf(t)
  o+='<h4>Details</h4><dl>'+pRow('Assigned to',esc(t.assigned))+pRow('Due',esc(t.due_label||t.due))+pRow('Category',esc(t.category))+pRow('Automation',esc(a)+(t.bot?' → '+esc(t.bot):''))+pRow('QBO write',t.qbo_write?'Yes, needs your approval':'')+pRow('How it runs',esc(t.detail))+pRow('Sheet notes',esc(t.notes))+pRow('Your notes',esc(t.note&&t.note.text))+'</dl>';
  const f=t.files||{};const needs=(f.needs||[]).map(x=>esc(x.name||x.label||x)).join(', ');if(needs)o+='<h4>Files needed</h4><div>'+needs+'</div>';
  o+='<h4>Run history <span class=muted2 style="text-transform:none">(click a run for full details)</span></h4>'+runList(t);
- o+='<h4>Month history</h4>'+attachHint()+historyMonths(t).map(iso=>monthAttachBlock(t, iso)).join('');
+ const monthFiles=Object.keys(t.attachments||{}).filter(iso=>(t.attachments[iso]||[]).length).sort().reverse();
+ if(monthFiles.length)o+='<h4>Month history</h4>'+monthFiles.map(iso=>`<div class=matt><div class=muted2>${esc(monthLabel(iso))}</div>${attStrip(t.attachments[iso])}</div>`).join('');
  o+='<h4>Month by month</h4>'+monthTable(t);
  o+='<h4>Run Now requests</h4>'+reqList(t);
  if(t.me_id==='ME-030')o+='<h4>Vehicle-lease runs</h4>'+vlRuns();

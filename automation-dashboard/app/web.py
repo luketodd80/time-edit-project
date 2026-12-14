@@ -10,7 +10,7 @@ from pathlib import Path
 
 import html
 
-from flask import Response, current_app, jsonify, redirect, request
+from flask import Response, current_app, jsonify, redirect, request, send_file
 
 from app import clock
 from app.attachments import (
@@ -28,6 +28,7 @@ from app.month_end import MONTHS, decorate, parse_automation_badge, parse_comple
 from app.schedule import build_day, fmt_last_run
 from app.settings_store import public_settings, save_settings
 from app.sync_hook import request_month_end_sync
+from app.uploads import resolve_request_file
 from app.vehicle_lease import parse_month
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -82,32 +83,86 @@ def _autos():
     return out
 
 
+def _need_name(item):
+    return " ".join(str((item or {}).get("name") or "").split())
+
+
+def _check_run_files(task, files):
+    """Reject a run that is missing a required file, before anything is written."""
+    needs = ((task.get("files") or {}).get("needs") or [])
+    incoming = files or []
+    by_need = {}
+    for item in incoming:
+        need = " ".join(str(item.get("need") or "").split())
+        if need:
+            by_need.setdefault(need, item)
+    missing = []
+    for need in needs:
+        if not need.get("required"):
+            continue
+        name = _need_name(need)
+        got = by_need.get(name)
+        raw = str((got or {}).get("data_b64") or "").strip()
+        if not got or not raw:
+            missing.append(name)
+            continue
+        types = [str(t).lower() for t in (need.get("types") or []) if str(t).strip()]
+        ext = Path(str(got.get("name") or "")).suffix.lower()
+        if types and ext not in types:
+            raise ValueError(f"{name} must be {' / '.join(types)}")
+    if missing:
+        raise ValueError("Still need: " + ", ".join(missing))
+
+
 def _save_files(task_key, day, files):
     saved = []
+    written = []
     slug = re.sub(r"[^a-z0-9]+", "-", task_key.lower()).strip("-")[:80] or "task"
     dest = current_app.config["DATA_DIR_PATH"] / "uploads" / slug / day
-    dest.mkdir(parents=True, exist_ok=True)
-    for i, f in enumerate(files or []):
-        name = os.path.basename(str(f.get("name") or "file")).replace("..", "_") or "file"
-        try:
-            raw = base64.b64decode(f.get("data_b64") or "", validate=False)
-        except binascii.Error as exc:
-            raise ValueError(f"could not read {name}") from exc
-        if len(raw) > 20 * 1024 * 1024:
-            raise ValueError(f"{name} is over 20 MB")
-        path = dest / name
-        if path.exists():
-            path = dest / f"{i}-{name}"
-        path.write_bytes(raw)
-        saved.append({
-            "name": name,
-            "size": int(f.get("size") or len(raw)),
-            "type": str(f.get("type") or ""),
-            "need": str(f.get("need") or ""),
-            "file_note": str(f.get("file_note") or ""),
-            "path": str(path.relative_to(current_app.config["DATA_DIR_PATH"])),
-        })
+    try:
+        dest.mkdir(parents=True, exist_ok=True)
+        for i, f in enumerate(files or []):
+            name = os.path.basename(str(f.get("name") or "file")).replace("..", "_") or "file"
+            try:
+                raw = base64.b64decode(f.get("data_b64") or "", validate=False)
+            except binascii.Error as exc:
+                raise ValueError(f"could not read {name}") from exc
+            if not raw:
+                raise ValueError(f"{name} is empty")
+            if len(raw) > 20 * 1024 * 1024:
+                raise ValueError(f"{name} is over 20 MB")
+            path = dest / name
+            if path.exists():
+                path = dest / f"{i}-{name}"
+            path.write_bytes(raw)
+            written.append(path)
+            saved.append({
+                "name": name,
+                "size": int(f.get("size") or len(raw)),
+                "type": str(f.get("type") or ""),
+                "need": str(f.get("need") or ""),
+                "file_note": str(f.get("file_note") or ""),
+                "path": str(path.relative_to(current_app.config["DATA_DIR_PATH"])),
+            })
+    except Exception:
+        for path in written:
+            path.unlink(missing_ok=True)
+        raise
     return saved
+
+
+def _drop_saved_files(saved):
+    root = current_app.config["DATA_DIR_PATH"]
+    for item in saved or []:
+        rel = str(item.get("path") or "")
+        if not rel:
+            continue
+        path = (root / rel).resolve()
+        try:
+            path.relative_to((root / "uploads").resolve())
+        except ValueError:
+            continue
+        path.unlink(missing_ok=True)
 
 
 def register(app):
@@ -410,8 +465,10 @@ def register(app):
         if month not in MONTHS:
             return jsonify(error="unknown month"), 400
         day = clock.now().date().isoformat()
+        incoming = body.get("files") or []
         try:
-            files = _save_files(task["key"], day, body.get("files") or [])
+            _check_run_files(task, incoming)
+            files = _save_files(task["key"], day, incoming)
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         moment = clock.now()
@@ -421,7 +478,8 @@ def register(app):
         result = f"Queued at {actual}; waiting on {bot}."
         note = str(body.get("run_note") or "").strip()[:4000]
         standing = (task.get("note") or {}).get("text") or ""
-        rec = _db().add_request({
+        try:
+            rec = _db().add_request({
             "id": rid,
             "task_key": task["key"],
             "task_name": task["task"],
@@ -437,7 +495,10 @@ def register(app):
             "day": day,
             "created_at": moment.isoformat(timespec="seconds"),
             "updated_at": moment.isoformat(timespec="seconds"),
-        })
+            })
+        except Exception:
+            _drop_saved_files(files)
+            raise
         detail = f"Asked {bot} to run it"
         if files:
             detail += ". Attached: " + ", ".join(f["name"] for f in files)
@@ -446,6 +507,17 @@ def register(app):
         _db().add_run_log(rid, f"Row {task['row']}: {task['task']}", "Queued", detail)
         saved = [f["path"] for f in files]
         return jsonify(ok=True, id=rec["id"], saved=saved, monthend=_month_payload())
+
+    @app.get("/api/monthend/requests/<rid>/files/<int:file_id>")
+    def monthend_request_file(rid, file_id):
+        rec = _db().get_request(rid)
+        if not rec:
+            return jsonify(error="unknown request"), 404
+        try:
+            path, name = resolve_request_file(current_app.config["DATA_DIR_PATH"], rec, file_id)
+        except KeyError as exc:
+            return jsonify(error=str(exc)), 404
+        return send_file(path, as_attachment=True, download_name=name)
 
     @app.post("/api/monthend/requests/<rid>/decision")
     def monthend_decision(rid):

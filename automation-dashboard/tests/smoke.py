@@ -573,6 +573,55 @@ class DashboardSmoke(unittest.TestCase):
         )
         self.assertIsNone(next(t for t in self.client.get("/api/monthend").get_json()["tasks"] if t["key"] == K14)["open_request"])
 
+    def test_run_now_files_stay_on_the_request(self):
+        self.authed()
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        task = next(t for t in self.client.get("/api/monthend").get_json()["tasks"] if t["key"] == K13)
+        need = task["files"]["needs"][0]["name"]
+        missing = self.client.post("/api/monthend/run", json={"key": K13, "month": "December"})
+        self.assertEqual(missing.status_code, 400)
+        self.assertIn("Still need: " + need, missing.get_json()["error"])
+        self.assertIsNone(next(t for t in self.client.get("/api/monthend").get_json()["tasks"] if t["key"] == K13)["open_request"])
+        self.assertFalse(any(p.is_file() for p in (Path(self.tmp.name) / "uploads").rglob("*")))
+        wrong = self.client.post("/api/monthend/run", json={
+            "key": K13, "month": "December",
+            "files": [{"name": "report.pdf", "need": need, "data_b64": base64.b64encode(b"pdf").decode()}],
+        })
+        self.assertEqual(wrong.status_code, 400)
+        self.assertIn(".xlsx", wrong.get_json()["error"])
+        self.assertIsNone(next(t for t in self.client.get("/api/monthend").get_json()["tasks"] if t["key"] == K13)["open_request"])
+        queued = self.client.post("/api/monthend/run", json={
+            "key": K13, "month": "December", "run_note": "with files",
+            "files": [
+                {"name": "bamboo.xlsx", "type": "application/vnd.ms-excel", "size": 13, "need": need, "file_note": "mtd", "data_b64": base64.b64encode(b"payroll-bytes").decode()},
+                {"name": "extra.csv", "type": "text/csv", "size": 5, "need": "", "data_b64": base64.b64encode(b"notes").decode()},
+            ],
+        })
+        self.assertEqual(queued.status_code, 200, queued.get_data(as_text=True))
+        rid = queued.get_json()["id"]
+        listed = next(r for r in self.client.get("/api/ingest/run-requests", headers=headers).get_json()["requests"] if r["id"] == rid)
+        self.assertEqual(
+            [(f["name"], f["need"], f["file_note"], f["download_path"]) for f in listed["files"]],
+            [
+                ("bamboo.xlsx", need, "mtd", f"/api/ingest/run-requests/{rid}/files/0"),
+                ("extra.csv", "", "", f"/api/ingest/run-requests/{rid}/files/1"),
+            ],
+        )
+        self.assertEqual(self.client.get(listed["files"][0]["download_path"]).status_code, 401)
+        downloaded = self.client.get(listed["files"][0]["download_path"], headers=headers)
+        self.assertEqual(downloaded.status_code, 200)
+        self.assertEqual(downloaded.data, b"payroll-bytes")
+        one = self.client.get(f"/api/ingest/run-requests/{rid}", headers=headers).get_json()["request"]
+        self.assertEqual(one["files"][1]["name"], "extra.csv")
+        session = self.client.get(f"/api/monthend/requests/{rid}/files/1")
+        self.assertEqual(session.status_code, 200)
+        self.assertEqual(session.data, b"notes")
+        guest = create_app(config(self.tmp.name)).test_client()
+        self.assertEqual(guest.get(f"/api/monthend/requests/{rid}/files/1").status_code, 401)
+        hist = next(h for h in next(t for t in self.client.get("/api/monthend").get_json()["tasks"] if t["key"] == K13)["history"] if h.get("file_links"))
+        self.assertEqual([f["name"] for f in hist["file_links"]], ["bamboo.xlsx", "extra.csv"])
+        self.assertTrue(hist["file_links"][0]["url"].startswith(f"/api/monthend/requests/{rid}/files/"))
+
     def test_notes_and_status_survive_a_new_process_store(self):
         self.authed()
         month = self.client.get("/api/monthend").get_json()
@@ -1340,10 +1389,11 @@ class DashboardSmoke(unittest.TestCase):
         page = self.client.get("/").get_data(as_text=True)
         self.assertIn("a.pdflink", page)
         self.assertIn('target="_blank"', page)
-        self.assertIn("Attach file", page)
-        self.assertIn("Attach to ", page)
-        self.assertIn("You can also send the file to the Month-End bot in chat and say which month.", page)
-        self.assertIn("fetch('/api/monthend/attachments',{method:'POST'", page)
+        self.assertIn("Start run", page)
+        self.assertIn("Add another file", page)
+        self.assertIn("Still need:", page)
+        self.assertNotIn("Attach to ", page)
+        self.assertNotIn("You can also send the file to the Month-End bot in chat", page)
         self.assertNotIn("/api/ingest/month-end/attachment", page)
         self.assertEqual(guest.get(saved_pdf["url"]).status_code, 401)
         opened = self.client.get(saved_pdf["url"])
@@ -1989,7 +2039,16 @@ def live():
         task = next(t for t in month["tasks"] if t["key"] == K13)
         status, raw = call("POST", "/api/monthend/note", json.dumps({"key": task["key"], "text": "persists across restart"}).encode(), {"Content-Type": "application/json"})
         assert status == 200, raw
-        status, raw = call("POST", "/api/monthend/run", json.dumps({"key": K13, "month": "November", "run_note": "live"}).encode(), {"Content-Type": "application/json"})
+        status, raw = call("POST", "/api/monthend/run", json.dumps({
+            "key": K13, "month": "November", "run_note": "live",
+            "files": [{
+                "name": "live.xlsx",
+                "type": "application/vnd.ms-excel",
+                "size": 4,
+                "need": "Bamboo payroll report (Month-to-Date, all pay schedules)",
+                "data_b64": base64.b64encode(b"xlsx").decode(),
+            }],
+        }).encode(), {"Content-Type": "application/json"})
         assert status == 200, raw
         rid = json.loads(raw)["id"]
         status, raw = call("GET", "/api/ingest/run-requests", token="z")

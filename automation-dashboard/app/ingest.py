@@ -8,6 +8,7 @@ from flask import current_app, jsonify, request, send_file
 from app import clock
 from app.attachments import add_attachment, list_attachments, parse_month, read_image, upload_too_big
 from app.run_stage import HISTORY_LIMIT, STAGES, history_item, stage_view
+from app.uploads import resolve_request_file
 from app.vehicle_lease import UnitExists
 from app.catalog import by_id
 from app.month_end import MONTHS, decorate, done_text, parse_automation_badge, parse_completion_request, task_key_from
@@ -231,19 +232,11 @@ def register(app):
         rec = _db().get_request(rid)
         if not rec:
             return jsonify(error="unknown request"), 404
-        files = rec.get("files") or []
-        if file_id < 0 or file_id >= len(files):
-            return jsonify(error="unknown file"), 404
-        rel = files[file_id].get("path") or ""
-        root = (current_app.config["DATA_DIR_PATH"] / "uploads").resolve()
-        path = (current_app.config["DATA_DIR_PATH"] / rel).resolve()
         try:
-            path.relative_to(root)
-        except ValueError:
-            return jsonify(error="unknown file"), 404
-        if not path.is_file():
-            return jsonify(error="file missing"), 404
-        return send_file(path, as_attachment=True, download_name=files[file_id].get("name") or "file")
+            path, name = resolve_request_file(current_app.config["DATA_DIR_PATH"], rec, file_id)
+        except KeyError as exc:
+            return jsonify(error=str(exc)), 404
+        return send_file(path, as_attachment=True, download_name=name)
 
     @app.post("/api/ingest/run-requests/<rid>/complete")
     def complete(rid):

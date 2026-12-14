@@ -1151,11 +1151,19 @@ def history_items(task_key, requests):
     for rec in requests:
         files = rec.get("files") or []
         bits = []
-        for f in files:
+        links = []
+        for i, f in enumerate(files):
+            if not isinstance(f, dict):
+                continue
             bit = f.get("name") or "file"
             if f.get("file_note"):
                 bit += f" (file note: {f['file_note']})"
             bits.append(bit)
+            if f.get("path"):
+                links.append({
+                    "name": f.get("name") or "file",
+                    "url": f"/api/monthend/requests/{rec['id']}/files/{i}",
+                })
         created = rec.get("created_at") or ""
         year = int(created[:4]) if len(created) >= 4 and created[:4].isdigit() else None
         done = rec.get("done_date") or ""
@@ -1166,6 +1174,7 @@ def history_items(task_key, requests):
             "state": rec["status"],
             "result": rec.get("result") or "",
             "files": ", ".join(bits),
+            "file_links": links,
             "run_note": rec.get("run_note") or "",
             "standing": rec.get("standing_note") or "",
             "approved_in": rec.get("approved_in") or "",
