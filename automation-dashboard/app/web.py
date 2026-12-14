@@ -65,7 +65,8 @@ def _body():
 def _month_payload():
     data = _me().load_and_sync()
     data["log"] = _db().run_log()
-    return decorate(data, _db().all_requests())
+    db = _db()
+    return decorate(data, db.all_requests(), db.all_stage_history())
 
 
 def _autos():
