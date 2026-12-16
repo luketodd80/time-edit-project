@@ -11119,7 +11119,7 @@
           "name": "John Spichty",
           "clockedHours": 6.65,
           "soHours": 6.56,
-          "addedMinutes": 0
+          "addedMinutes": 4
         },
         {
           "id": "mike-wooten",
@@ -11161,7 +11161,7 @@
     {
       "day": "2026-12-14",
       "shopId": "columbus",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "derek-roby",
@@ -11175,7 +11175,7 @@
           "name": "Griffin Davis",
           "clockedHours": 9.04,
           "soHours": 8.99,
-          "addedMinutes": 0
+          "addedMinutes": 1
         },
         {
           "id": "stephen-hill",
@@ -11231,7 +11231,7 @@
     {
       "day": "2026-12-14",
       "shopId": "dayton",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "brayden-mapp",
@@ -11245,7 +11245,7 @@
           "name": "Chris Clark",
           "clockedHours": 8.85,
           "soHours": 7.53,
-          "addedMinutes": 0
+          "addedMinutes": 76
         },
         {
           "id": "colby-purvis",
@@ -11280,7 +11280,7 @@
     {
       "day": "2026-12-14",
       "shopId": "greenville",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "cody-kester",
@@ -11294,7 +11294,7 @@
           "name": "Gage Wills",
           "clockedHours": 9.23,
           "soHours": 8.97,
-          "addedMinutes": 0
+          "addedMinutes": 4
         },
         {
           "id": "kyle-hickman",
@@ -11322,27 +11322,272 @@
     {
       "day": "2026-12-14",
       "shopId": "springfield",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "chris-queary",
           "name": "Chris Queary",
           "clockedHours": 9.7,
           "soHours": 9.18,
-          "addedMinutes": 0
+          "addedMinutes": 31
         },
         {
           "id": "john-spichty",
           "name": "John Spichty",
           "clockedHours": 9.49,
           "soHours": 9.33,
-          "addedMinutes": 0
+          "addedMinutes": 8
         },
         {
           "id": "mike-wooten",
           "name": "Mike Wooten",
           "clockedHours": 8.33,
           "soHours": 7.31,
+          "addedMinutes": 61
+        }
+      ]
+    },
+    {
+      "day": "2026-12-15",
+      "shopId": "columbus",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "derek-roby",
+          "name": "Derek Roby",
+          "clockedHours": 9.31,
+          "soHours": 9.32,
+          "addedMinutes": 0
+        },
+        {
+          "id": "griffin-davis",
+          "name": "Griffin Davis",
+          "clockedHours": 9.15,
+          "soHours": 9.04,
+          "addedMinutes": 0
+        },
+        {
+          "id": "stephen-hill",
+          "name": "Stephen Hill",
+          "clockedHours": 9.29,
+          "soHours": 9.28,
+          "addedMinutes": 0
+        }
+      ]
+    },
+    {
+      "day": "2026-12-15",
+      "shopId": "covington",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "anthony-montgomery",
+          "name": "Anthony Montgomery",
+          "clockedHours": 9.16,
+          "soHours": 9.12,
+          "addedMinutes": 0
+        },
+        {
+          "id": "cline-wirick",
+          "name": "Cline Wirick",
+          "clockedHours": 8.97,
+          "soHours": 8.89,
+          "addedMinutes": 0
+        },
+        {
+          "id": "dane-shelton",
+          "name": "Dane Shelton",
+          "clockedHours": 9.32,
+          "soHours": 8.71,
+          "addedMinutes": 0
+        },
+        {
+          "id": "joe-hueber",
+          "name": "Joe Hueber",
+          "clockedHours": 9.06,
+          "soHours": 9.03,
+          "addedMinutes": 0
+        },
+        {
+          "id": "kody-peters",
+          "name": "Kody Peters",
+          "clockedHours": 9.05,
+          "soHours": 8.95,
+          "addedMinutes": 0
+        },
+        {
+          "id": "matthew-brookey",
+          "name": "Matthew Brookey",
+          "clockedHours": 9.02,
+          "soHours": 9.01,
+          "addedMinutes": 0
+        },
+        {
+          "id": "nathaniel-graf",
+          "name": "Nathaniel Graf",
+          "clockedHours": 5.21,
+          "soHours": 5.18,
+          "addedMinutes": 0
+        },
+        {
+          "id": "oliver-todd",
+          "name": "Oliver Todd",
+          "clockedHours": 9.06,
+          "soHours": 9.05,
+          "addedMinutes": 0
+        }
+      ]
+    },
+    {
+      "day": "2026-12-15",
+      "shopId": "dayton",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "andrew-stoner",
+          "name": "Andrew Stoner",
+          "clockedHours": 7.49,
+          "soHours": 3.99,
+          "addedMinutes": 0
+        },
+        {
+          "id": "brayden-mapp",
+          "name": "Brayden Mapp",
+          "clockedHours": 9.21,
+          "soHours": 8.97,
+          "addedMinutes": 0
+        },
+        {
+          "id": "chris-clark",
+          "name": "Chris Clark",
+          "clockedHours": 9.11,
+          "soHours": 8.02,
+          "addedMinutes": 0
+        },
+        {
+          "id": "colby-purvis",
+          "name": "Colby Purvis",
+          "clockedHours": 9.16,
+          "soHours": 9.13,
+          "addedMinutes": 0
+        },
+        {
+          "id": "cole-lozan",
+          "name": "Cole Lozan",
+          "clockedHours": 10.16,
+          "soHours": 10.12,
+          "addedMinutes": 0
+        },
+        {
+          "id": "jeff-haney",
+          "name": "Jeff Haney",
+          "clockedHours": 9.69,
+          "soHours": 8.07,
+          "addedMinutes": 0
+        },
+        {
+          "id": "parker-helton",
+          "name": "Parker Helton",
+          "clockedHours": 9.17,
+          "soHours": 9.15,
+          "addedMinutes": 0
+        },
+        {
+          "id": "tanveer-dhaliwal",
+          "name": "Tanveer Dhaliwal",
+          "clockedHours": 9.19,
+          "soHours": 9.17,
+          "addedMinutes": 0
+        },
+        {
+          "id": "zach-spencer",
+          "name": "Zach Spencer",
+          "clockedHours": 9,
+          "soHours": 8.84,
+          "addedMinutes": 0
+        }
+      ]
+    },
+    {
+      "day": "2026-12-15",
+      "shopId": "greenville",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "cody-kester",
+          "name": "Cody Kester",
+          "clockedHours": 8.6,
+          "soHours": 8.5,
+          "addedMinutes": 0
+        },
+        {
+          "id": "david-johnson",
+          "name": "David Johnson",
+          "clockedHours": 8.94,
+          "soHours": 8.93,
+          "addedMinutes": 0
+        },
+        {
+          "id": "gage-wills",
+          "name": "Gage Wills",
+          "clockedHours": 8.93,
+          "soHours": 8.88,
+          "addedMinutes": 0
+        },
+        {
+          "id": "jack-eversole",
+          "name": "Jack Eversole",
+          "clockedHours": 9.07,
+          "soHours": 8.7,
+          "addedMinutes": 0
+        },
+        {
+          "id": "kyle-hickman",
+          "name": "Kyle Hickman",
+          "clockedHours": 9.14,
+          "soHours": 9.13,
+          "addedMinutes": 0
+        },
+        {
+          "id": "paul-henry",
+          "name": "Paul Henry",
+          "clockedHours": 5.68,
+          "soHours": 5.06,
+          "addedMinutes": 0
+        },
+        {
+          "id": "seth-wogoman",
+          "name": "Seth Wogoman",
+          "clockedHours": 8.82,
+          "soHours": 8.83,
+          "addedMinutes": 0
+        }
+      ]
+    },
+    {
+      "day": "2026-12-15",
+      "shopId": "springfield",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "chris-queary",
+          "name": "Chris Queary",
+          "clockedHours": 9.58,
+          "soHours": 8.13,
+          "addedMinutes": 0
+        },
+        {
+          "id": "john-spichty",
+          "name": "John Spichty",
+          "clockedHours": 8.13,
+          "soHours": 6.83,
+          "addedMinutes": 0
+        },
+        {
+          "id": "mike-wooten",
+          "name": "Mike Wooten",
+          "clockedHours": 9.04,
+          "soHours": 6.73,
           "addedMinutes": 0
         }
       ]
