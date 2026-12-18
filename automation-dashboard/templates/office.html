@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Bot Office · The Service Company</title>
+<style>
+:root{
+  --navy:#00458C; --cobalt:#04213E; --red:#D71920;
+  --ink:#04213E; --muted:#5c6d82; --line:#d5e0ec;
+  --amber:#e0a100; --ok:#1f9d55;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; color:var(--ink); background:#e7eef6;
+  font-family:-apple-system,Segoe UI,Roboto,sans-serif;
+  display:flex; flex-direction:column; min-height:100vh;
+}
+header{
+  background:var(--navy); color:#fff; display:flex; align-items:center; gap:12px;
+  padding:10px 16px; flex-wrap:wrap;
+}
+header h1{margin:0; font-size:22px; font-weight:800}
+header .sub{opacity:.85; font-size:14px}
+header .spacer{flex:1}
+header a, header button{
+  color:#fff; background:transparent; border:2px solid rgba(255,255,255,.5);
+  border-radius:8px; padding:6px 12px; font-weight:800; font-size:15px;
+  text-decoration:none; cursor:pointer;
+}
+header a.on, header button.on{background:#fff; color:var(--navy); border-color:#fff}
+.pill{border-radius:999px; padding:2px 8px; font-size:12px; font-weight:800; letter-spacing:.08em}
+.pill.live{background:var(--red); color:#fff}
+.pill.sample{background:#f6d56a; color:#3a2500}
+.clock{font-variant-numeric:tabular-nums; font-weight:800; font-size:16px}
+.stage{
+  flex:1; min-height:0; display:grid;
+  grid-template-columns:minmax(280px,380px) minmax(0,1fr);
+  gap:12px; padding:12px;
+}
+.panel{
+  background:#fff; border-radius:16px; padding:12px 12px 8px;
+  display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto;
+  border:1px solid var(--line); box-shadow:0 8px 24px rgba(4,33,62,.06);
+}
+.sample-badge{
+  background:#fff6d8; color:#6a4b00; border:2px solid #e0a100;
+  border-radius:10px; padding:8px 10px; font-weight:800; font-size:16px;
+}
+.panel h2{
+  margin:0 0 6px; font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);
+}
+.rows, .roster, .activity{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:6px}
+.rows button, .roster button, .activity li{
+  width:100%; text-align:left; border:0; background:#f4f7fb; color:var(--ink);
+  border-radius:10px; padding:8px 10px; font-size:15px; line-height:1.3; font-weight:650; cursor:pointer;
+}
+.activity li{cursor:default; font-weight:600}
+.rows button .task, .roster button .task{display:block; color:#345; font-weight:600; font-size:14px}
+.team{margin:0 0 8px}
+.team h3{margin:8px 0 4px; font-size:13px; color:var(--navy); font-weight:800}
+.dot{display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:0}
+.dot.working{background:var(--ok)} .dot.idle,.dot.none{background:#9aafc4}
+.dot.waiting_on_luke{background:var(--amber)} .dot.error{background:var(--red)}
+.quiet-row{opacity:.55}
+.empty{color:var(--muted); font-weight:700; margin:0; font-size:15px}
+.viewport{position:relative; min-height:0; border-radius:16px; overflow:hidden; background:#d5e3f0; box-shadow:inset 0 0 0 1px #c5d4e4; isolation:isolate; z-index:0}
+#view{position:absolute; inset:0}
+#view canvas{display:block}
+.hint{position:absolute; left:12px; bottom:10px; margin:0; color:#04213E; background:rgba(255,255,255,.82); border-radius:8px; padding:4px 8px; font-size:13px; font-weight:700}
+.glerr[hidden]{display:none !important}
+.glerr{position:absolute; inset:0; z-index:5; display:flex; align-items:center; justify-content:center; padding:24px; text-align:center; font-weight:800; background:rgba(215,228,242,.92)}
+.card{
+  position:fixed; z-index:40; width:min(320px, calc(100vw - 20px));
+  background:#fff; color:var(--ink); border:2px solid var(--navy); border-radius:14px;
+  padding:12px 14px; box-shadow:0 14px 40px rgba(4,33,62,.2);
+}
+.card h3{margin:0 0 2px; font-size:20px}
+.card .dept{color:var(--navy); font-weight:800; font-size:14px; margin-bottom:8px}
+.card p{margin:6px 0 0; font-size:16px; line-height:1.35}
+.card a{color:var(--navy); font-weight:800}
+.card .go{
+  margin-top:10px; width:100%; background:var(--navy); color:#fff; border:0; border-radius:10px;
+  padding:10px 12px; font-weight:800; font-size:16px; cursor:pointer;
+}
+.tag{
+  display:inline-block; font-size:12px; font-weight:800; padding:2px 7px; border-radius:999px;
+}
+.tag.working{background:#e5f6ec; color:#146b38}
+.tag.idle,.tag.none{background:#eef2f6; color:#456}
+.tag.waiting_on_luke{background:#fff3cc; color:#6a4b00}
+.tag.error{background:#fde8e8; color:var(--red)}
+.plate{
+  pointer-events:auto; background:rgba(255,255,255,.95); color:#04213E;
+  border-radius:8px; padding:3px 8px 4px; font:800 13px/1.2 -apple-system,Segoe UI,sans-serif;
+  border-left:4px solid #9aafc4; box-shadow:0 4px 14px rgba(4,33,62,.18); white-space:nowrap;
+  transform:translate(-50%,-120%); cursor:pointer;
+}
+.plate em{display:block; font-style:normal; font-size:11px; font-weight:800; color:#456}
+.plate.working{border-left-color:#1f9d55} .plate.working em{color:#146b38}
+.plate.waiting_on_luke{border-left-color:#e0a100} .plate.waiting_on_luke em{color:#6a4b00}
+.plate.error{border-left-color:#D71920} .plate.error em{color:#D71920}
+.plate.quiet{opacity:.5}
+.plate.open{border-left-style:dashed; cursor:default}
+body.tv .plate{pointer-events:none; font-size:18px; cursor:default}
+body.tv .plate em{font-size:15px}
+body.tv header h1{font-size:28px}
+body.tv .panel h2{font-size:16px}
+body.tv .rows button, body.tv .roster button, body.tv .activity li, body.tv .empty{font-size:18px}
+body.tv .rows button, body.tv .roster button{cursor:default}
+body.tv .hint{display:none}
+@media (max-width:800px){
+  html,body{height:auto; min-height:100%}
+  body{display:block}
+  .stage{display:flex; flex-direction:column; height:auto; min-height:0; overflow:visible}
+  .viewport{order:-1; height:52vh; min-height:280px; flex:none}
+  .panel{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Bot Office</h1>
+  <span class="pill live" id="modePill">LIVE</span>
+  <span class="sub">The Service Company</span>
+  <span class="clock" id="clock"></span>
+  <span class="spacer"></span>
+  <a id="modeLive" href="/office">Live</a>
+  <a id="modeDemo" href="/office?demo=1">Demo</a>
+  <button type="button" id="tvBtn">TV mode</button>
+  <a href="/">Dashboard</a>
+</header>
+<div class="stage">
+  <aside class="panel" id="panel">
+    <div class="sample-badge" id="sample" hidden>Sample data</div>
+    <section>
+      <h2>Needs you</h2>
+      <ul class="rows" id="needs"></ul>
+    </section>
+    <section>
+      <h2>Stuck</h2>
+      <ul class="rows" id="stuck"></ul>
+    </section>
+    <section>
+      <h2>Gone quiet</h2>
+      <ul class="rows" id="quiet"></ul>
+    </section>
+    <section>
+      <h2>Roster</h2>
+      <div id="roster"></div>
+    </section>
+    <section>
+      <h2>Latest activity</h2>
+      <ul class="activity" id="activity"></ul>
+    </section>
+  </aside>
+  <div class="viewport">
+    <div id="view"></div>
+    <p class="hint" id="hint">Drag to look · scroll to zoom</p>
+    <p class="glerr" id="glerr" hidden>This browser can't show the 3D office.</p>
+  </div>
+</div>
+<div class="card" id="card" hidden></div>
+<script type="importmap">
+{"imports":{"three":"/static/vendor/three.module.js"}}
+</script>
+<script type="module" src="/static/office.js"></script>
+</body>
+</html>
