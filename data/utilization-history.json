@@ -11840,7 +11840,7 @@
     {
       "day": "2026-12-17",
       "shopId": "covington",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "anthony-montgomery",
@@ -11861,14 +11861,14 @@
           "name": "Dane Shelton",
           "clockedHours": 9.08,
           "soHours": 9.04,
-          "addedMinutes": 0
+          "addedMinutes": 2
         },
         {
           "id": "joe-hueber",
           "name": "Joe Hueber",
           "clockedHours": 9.17,
           "soHours": 8.85,
-          "addedMinutes": 0
+          "addedMinutes": 5
         },
         {
           "id": "matthew-brookey",
@@ -11889,7 +11889,7 @@
           "name": "Oliver Todd",
           "clockedHours": 9.19,
           "soHours": 8.72,
-          "addedMinutes": 0
+          "addedMinutes": 3
         }
       ]
     },
@@ -11903,7 +11903,7 @@
           "name": "Andrew Stoner",
           "clockedHours": 8.98,
           "soHours": 8.04,
-          "addedMinutes": 0
+          "addedMinutes": 26
         },
         {
           "id": "brayden-mapp",
