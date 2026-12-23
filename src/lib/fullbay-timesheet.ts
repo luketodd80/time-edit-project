@@ -68,6 +68,7 @@ import { TUESDAY_DECEMBER_15_DETAILS_CSV } from "@/lib/tuesday-december-15-detai
 import { WEDNESDAY_DECEMBER_16_DETAILS_CSV } from "@/lib/wednesday-december-16-details-csv";
 import { THURSDAY_DECEMBER_17_DETAILS_CSV } from "@/lib/thursday-december-17-details-csv";
 import { FRIDAY_DECEMBER_18_DETAILS_CSV } from "@/lib/friday-december-18-details-csv";
+import { TUESDAY_DECEMBER_22_DETAILS_CSV } from "@/lib/tuesday-december-22-details-csv";
 
 export { FOREMEN, isForeman, isForemanFindingId };
 
@@ -1331,7 +1332,7 @@ export function timesheetToDayReports(file: FullbayTimesheetFile): DayReport[] {
   return reports;
 }
 
-/** October 2 through December 18 use the Details List download (Clock In Comment). Sundays October 18, October 25, November 1, November 8, November 15, November 22, November 29, December 6, and December 13 are closed. */
+/** October 2 through December 22 use the Details List download (Clock In Comment). Sundays October 18, October 25, November 1, November 8, November 15, November 22, November 29, December 6, and December 13 are closed. Saturday December 19 and Monday December 21 are loaded separately. */
 export const OCTOBER_2_REPORTS = timesheetToDayReports(parseDetailsListCsv(FRIDAY_DETAILS_CSV, "2026-10-02"));
 export const OCTOBER_3_REPORTS = timesheetToDayReports(parseDetailsListCsv(SATURDAY_DETAILS_CSV, "2026-10-03"));
 export const OCTOBER_5_REPORTS = timesheetToDayReports(parseDetailsListCsv(MONDAY_DETAILS_CSV, "2026-10-05"));
@@ -1396,3 +1397,4 @@ export const DECEMBER_15_REPORTS = timesheetToDayReports(parseDetailsListCsv(TUE
 export const DECEMBER_16_REPORTS = timesheetToDayReports(parseDetailsListCsv(WEDNESDAY_DECEMBER_16_DETAILS_CSV, "2026-12-16"));
 export const DECEMBER_17_REPORTS = timesheetToDayReports(parseDetailsListCsv(THURSDAY_DECEMBER_17_DETAILS_CSV, "2026-12-17"));
 export const DECEMBER_18_REPORTS = timesheetToDayReports(parseDetailsListCsv(FRIDAY_DECEMBER_18_DETAILS_CSV, "2026-12-18"));
+export const DECEMBER_22_REPORTS = timesheetToDayReports(parseDetailsListCsv(TUESDAY_DECEMBER_22_DETAILS_CSV, "2026-12-22"));
