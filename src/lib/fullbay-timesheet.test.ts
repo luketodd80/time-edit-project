@@ -66,6 +66,7 @@ import { WEDNESDAY_DECEMBER_16_DETAILS_CSV } from "@/lib/wednesday-december-16-d
 import { THURSDAY_DECEMBER_17_DETAILS_CSV } from "@/lib/thursday-december-17-details-csv";
 import { FRIDAY_DECEMBER_18_DETAILS_CSV } from "@/lib/friday-december-18-details-csv";
 import { TUESDAY_DECEMBER_22_DETAILS_CSV } from "@/lib/tuesday-december-22-details-csv";
+import { WEDNESDAY_DECEMBER_23_DETAILS_CSV } from "@/lib/wednesday-december-23-details-csv";
 import {
   FOREMEN,
   OCTOBER_2_REPORTS,
@@ -133,6 +134,7 @@ import {
   DECEMBER_17_REPORTS,
   DECEMBER_18_REPORTS,
   DECEMBER_22_REPORTS,
+  DECEMBER_23_REPORTS,
   OPEN_PUNCH_NOTE,
   isForeman,
   parseDetailsListCsv,
@@ -209,6 +211,7 @@ const wednesdayDecember16 = "2026-12-16";
 const thursdayDecember17 = "2026-12-17";
 const fridayDecember18 = "2026-12-18";
 const tuesdayDecember22 = "2026-12-22";
+const wednesdayDecember23 = "2026-12-23";
 
 function row(overrides: Partial<FullbayTimesheetRow> & Pick<FullbayTimesheetRow, "employee">): FullbayTimesheetRow {
   return {
@@ -17385,6 +17388,354 @@ describe("December 22 download", () => {
       "2026-12-22-columbus-griffin-davis-10",
     ]);
     assert.deepEqual(requiredDecisionFindingIds(DECEMBER_22_REPORTS, { day: tuesdayDecember22, shopId: "mobile" }), []);
+  });
+});
+
+describe("December 23 download", () => {
+  it("keeps the Wednesday December 23 All Employees download, including the midnight placeholder", () => {
+    const csv = readFileSync("data/fullbay-timesheets/timesheets-download-2026-12-23.csv", "utf8");
+    assert.equal(csv, WEDNESDAY_DECEMBER_23_DETAILS_CSV);
+    const file = parseDetailsListCsv(csv, wednesdayDecember23);
+    assert.equal(file.date, wednesdayDecember23);
+    assert.equal(file.rows.length, 301);
+    assert.equal(new Set(file.rows.map((record) => record.employee)).size, 33);
+    const byShop = new Map<string, number>();
+    for (const record of file.rows) byShop.set(record.shop, (byShop.get(record.shop) ?? 0) + 1);
+    assert.equal(byShop.get("The Service Company - Dayton (D)"), 75);
+    assert.equal(byShop.get("The Service Company - Covington (C)"), 90);
+    assert.equal(byShop.get("The Service Company - Greenville (G)"), 93);
+    assert.equal(byShop.get("The Service Company - Columbus (CL)"), 29);
+    assert.equal(byShop.get("The Service Company - Springfield (S)"), 14);
+    assert.equal(byShop.get("The Service Company-Mobile Units (M)"), undefined);
+    const jacob = file.rows.filter((record) => record.employee === "Jacob Griffith");
+    assert.equal(jacob.length, 1);
+    assert.equal(jacob[0]?.clock_in, "12:00:00AM 12/23/2026");
+    assert.equal(jacob[0]?.clock_out, "12:00:00AM 12/24/2026");
+    assert.equal(jacob[0]?.hours, 24);
+    assert.equal(jacob[0]?.clock_in_activity, "Inactive");
+    assert.equal(jacob[0]?.so_complaint, "");
+    assert.ok(jacob[0]?.shop.includes("Dayton"));
+    const overnight = file.rows.filter((record) => record.clock_out.includes("12/24/2026") || record.clock_in.includes("12/24/2026"));
+    assert.deepEqual(
+      overnight.map((record) => `${record.employee}|${record.hours}`),
+      ["Jacob Griffith|24"],
+    );
+    assert.equal(file.rows.some((record) => record.employee === "Travis Hess"), false);
+    assert.equal(file.rows.some((record) => record.employee === "Paul Todd"), false);
+    assert.equal(file.rows.some((record) => record.employee === "Jimmy Shinkle (Full User)"), false);
+    assert.equal(file.rows.filter((record) => record.employee === "Jimmy Shinkle").length, 8);
+    assert.equal(file.rows.filter((record) => record.employee === "Kevin Neal").length, 2);
+    assert.equal(file.rows.filter((record) => record.employee === "Thomas Flora").length, 9);
+    assert.equal(file.rows.filter((record) => record.employee === "James Benedict").length, 0);
+    assert.equal(file.rows.filter((record) => record.employee === "Isaac Stockslager").length, 0);
+    assert.equal(file.rows.filter((record) => record.employee === "Mike Wooten").length, 2);
+    assert.equal(file.rows.filter((record) => record.employee === "Luke's Grokbot-Chris").length, 1);
+    assert.equal(file.rows.filter((record) => record.hours === 0).length, 20);
+    assert.equal(file.rows.filter((record) => record.open_punch).length, 0);
+    assert.equal(file.rows.filter((record) => record.clock_in_activity !== "Inactive").length, 11);
+    const prefixes = new Set(
+      file.rows.flatMap((record) => {
+        const match = /^\s*([A-Za-z]{1,3})-/.exec(record.so_complaint);
+        return match ? [match[1]] : [];
+      }),
+    );
+    assert.deepEqual([...prefixes].sort(), ["C", "CL", "D", "G", "S"]);
+    assert.equal(
+      file.rows.some((record) => record.so_complaint.trim().length > 0 && !/^\s*[A-Za-z]{1,3}-/.test(record.so_complaint)),
+      false,
+    );
+  });
+
+  it("adds Wednesday December 23 without replacing the earlier loaded days", () => {
+    assert.equal(SEED.filter((report) => report.day === "2026-10-02").length, OCTOBER_2_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === "2026-10-03").length, OCTOBER_3_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === monday).length, OCTOBER_5_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesday).length, OCTOBER_6_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesday).length, OCTOBER_7_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursday).length, OCTOBER_8_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayOctober9).length, OCTOBER_9_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayOctober10).length, OCTOBER_10_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayOctober12).length, OCTOBER_12_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayOctober13).length, OCTOBER_13_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayOctober14).length, OCTOBER_14_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayOctober15).length, OCTOBER_15_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayOctober16).length, OCTOBER_16_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayOctober17).length, OCTOBER_17_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayOctober19).length, OCTOBER_19_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayOctober20).length, OCTOBER_20_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayOctober21).length, OCTOBER_21_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayOctober22).length, OCTOBER_22_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayOctober23).length, OCTOBER_23_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayOctober24).length, OCTOBER_24_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayOctober26).length, OCTOBER_26_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayOctober27).length, OCTOBER_27_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayOctober28).length, OCTOBER_28_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayOctober29).length, OCTOBER_29_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayOctober30).length, OCTOBER_30_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayOctober31).length, OCTOBER_31_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayNovember2).length, NOVEMBER_2_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayNovember3).length, NOVEMBER_3_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayNovember4).length, NOVEMBER_4_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayNovember5).length, NOVEMBER_5_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayNovember6).length, NOVEMBER_6_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayNovember7).length, NOVEMBER_7_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayNovember9).length, NOVEMBER_9_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayNovember10).length, NOVEMBER_10_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayNovember11).length, NOVEMBER_11_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayNovember12).length, NOVEMBER_12_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayNovember13).length, NOVEMBER_13_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayNovember14).length, NOVEMBER_14_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayNovember16).length, NOVEMBER_16_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayNovember17).length, NOVEMBER_17_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayNovember18).length, NOVEMBER_18_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayNovember19).length, NOVEMBER_19_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayNovember20).length, NOVEMBER_20_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayNovember21).length, NOVEMBER_21_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayNovember23).length, NOVEMBER_23_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayNovember24).length, NOVEMBER_24_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayNovember25).length, NOVEMBER_25_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayNovember30).length, NOVEMBER_30_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayDecember1).length, DECEMBER_1_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayDecember2).length, DECEMBER_2_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayDecember3).length, DECEMBER_3_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayDecember4).length, DECEMBER_4_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayDecember5).length, DECEMBER_5_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayDecember7).length, DECEMBER_7_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayDecember8).length, DECEMBER_8_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayDecember9).length, DECEMBER_9_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayDecember10).length, DECEMBER_10_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayDecember11).length, DECEMBER_11_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === saturdayDecember12).length, DECEMBER_12_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === mondayDecember14).length, DECEMBER_14_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayDecember15).length, DECEMBER_15_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayDecember16).length, DECEMBER_16_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === thursdayDecember17).length, DECEMBER_17_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === fridayDecember18).length, DECEMBER_18_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === tuesdayDecember22).length, DECEMBER_22_REPORTS.length);
+    assert.equal(SEED.filter((report) => report.day === wednesdayDecember23).length, DECEMBER_23_REPORTS.length);
+    assert.equal(SEED.some((report) => report.day === "2026-10-11"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-10-18"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-10-25"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-01"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-08"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-15"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-22"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-26"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-27"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-28"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-11-29"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-12-06"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-12-13"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-12-19"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-12-20"), false);
+    assert.equal(SEED.some((report) => report.day === "2026-12-21"), false);
+  });
+
+  it("builds Wednesday December 23 for the shops with service-order time, without foremen, the clock placeholder, or zero-SO techs", () => {
+    assert.deepEqual(
+      DECEMBER_23_REPORTS.map((report) => report.shopId),
+      ["dayton", "covington", "greenville", "springfield", "columbus"],
+    );
+    assert.ok(DECEMBER_23_REPORTS.every((report) => report.day === wednesdayDecember23));
+    assert.deepEqual(namesOn(DECEMBER_23_REPORTS, "dayton"), ["Brayden Mapp", "Chris Clark", "Cole Lozan", "Jeff Haney", "Parker Helton", "Tanveer Dhaliwal", "Zach Spencer"]);
+    assert.deepEqual(namesOn(DECEMBER_23_REPORTS, "covington"), ["Anthony Montgomery", "Cline Wirick", "Dane Shelton", "Joe Hueber", "Kody Peters", "Matthew Brookey", "Nathaniel Graf", "Oliver Todd"]);
+    assert.deepEqual(namesOn(DECEMBER_23_REPORTS, "greenville"), ["Cody Kester", "David Johnson", "Gage Wills", "Jack Eversole", "Kyle Hickman", "Paul Henry", "Seth Wogoman"]);
+    assert.deepEqual(namesOn(DECEMBER_23_REPORTS, "springfield"), ["Chris Queary", "John Spichty"]);
+    assert.deepEqual(namesOn(DECEMBER_23_REPORTS, "columbus"), ["Derek Roby", "Griffin Davis", "Stephen Hill"]);
+    assert.equal(namesOn(DECEMBER_23_REPORTS, "mobile").length, 0);
+    const techs = DECEMBER_23_REPORTS.flatMap((report) => report.technicians);
+    assert.equal(techs.length, 27);
+    const dropped = ["Thomas Flora", "James Benedict", "Isaac Stockslager", "Kevin Neal", "Jimmy Shinkle", "Travis Hess", "Jacob Griffith", "Paul Todd", "Mike Wooten", "Luke's Grokbot-Chris"];
+    assert.equal(
+      techs.some((tech) => dropped.includes(tech.name)),
+      false,
+    );
+    assert.deepEqual(
+      techs.filter((tech) => tech.clockedHours >= 14).map((tech) => `${tech.shopId}:${tech.id}`),
+      [],
+    );
+    assert.deepEqual(
+      techs.filter((tech) => tech.soHours > tech.clockedHours).map((tech) => `${tech.shopId}:${tech.id}`),
+      [],
+    );
+    assert.deepEqual(
+      techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
+      [],
+    );
+    assert.deepEqual(
+      Object.fromEntries(
+        DECEMBER_23_REPORTS.map((report) => [
+          report.shopId,
+          {
+            techs: report.technicians.length,
+            findings: report.findings.length,
+            suggestions: requiredDecisionFindingIds(DECEMBER_23_REPORTS, { day: report.day, shopId: report.shopId }).length,
+          },
+        ]),
+      ),
+      {
+        dayton: { techs: 7, findings: 59, suggestions: 7 },
+        covington: { techs: 8, findings: 81, suggestions: 3 },
+        greenville: { techs: 7, findings: 78, suggestions: 1 },
+        springfield: { techs: 2, findings: 11, suggestions: 5 },
+        columbus: { techs: 3, findings: 27, suggestions: 1 },
+      },
+    );
+    const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
+    assert.deepEqual(hours, {
+      "dayton:zach-spencer": [9.58, 9.57],
+      "dayton:cole-lozan": [6.77, 6.41],
+      "dayton:brayden-mapp": [7.73, 7.66],
+      "dayton:jeff-haney": [7.69, 4.6],
+      "dayton:tanveer-dhaliwal": [4.98, 3.97],
+      "dayton:chris-clark": [5.04, 4.71],
+      "dayton:parker-helton": [5.78, 5.77],
+      "covington:oliver-todd": [9.08, 9.07],
+      "covington:joe-hueber": [9.02, 8.98],
+      "covington:cline-wirick": [9.01, 8.97],
+      "covington:anthony-montgomery": [9.12, 9.1],
+      "covington:dane-shelton": [9.06, 8.77],
+      "covington:matthew-brookey": [8.95, 8.92],
+      "covington:kody-peters": [8.59, 8.54],
+      "covington:nathaniel-graf": [8.4, 8.4],
+      "greenville:david-johnson": [8.28, 8.23],
+      "greenville:kyle-hickman": [8.05, 8],
+      "greenville:jack-eversole": [7.79, 7.77],
+      "greenville:gage-wills": [7.93, 7.89],
+      "greenville:seth-wogoman": [8.23, 8.19],
+      "greenville:cody-kester": [7.33, 7.33],
+      "greenville:paul-henry": [5.43, 5.35],
+      "springfield:john-spichty": [5.2, 1.16],
+      "springfield:chris-queary": [6.15, 1.37],
+      "columbus:derek-roby": [9.23, 9.18],
+      "columbus:griffin-davis": [8.92, 8.91],
+      "columbus:stephen-hill": [8.92, 8.86],
+    });
+    assert.equal(
+      DECEMBER_23_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
+      false,
+    );
+    assert.deepEqual(
+      DECEMBER_23_REPORTS.flatMap((report) => report.findings).filter((finding) => finding.forgotClockOut).map((finding) => finding.id),
+      [],
+    );
+    const duplicated = techs.map((tech) => tech.name).filter((name, index, all) => all.indexOf(name) !== index);
+    assert.deepEqual(duplicated, []);
+    assertReportShape(DECEMBER_23_REPORTS);
+  });
+
+  it("leaves the placeholder and foremen out and lists the Wednesday suggestions", () => {
+    assert.equal(
+      DECEMBER_23_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "travis-hess" || tech.id === "jacob-griffith" || tech.id === "paul-todd" || tech.id === "thomas-flora" || tech.id === "kevin-neal" || tech.id === "james-benedict" || tech.id === "isaac-stockslager" || tech.id === "jimmy-shinkle" || tech.id === "mike-wooten")),
+      false,
+    );
+    assert.equal(
+      DECEMBER_23_REPORTS.some((report) => report.shopId === "mobile"),
+      false,
+    );
+    assert.equal(
+      DECEMBER_23_REPORTS.some((report) => report.findings.some((finding) => (finding.suggested ?? "").startsWith("No edit. Covered on the"))),
+      false,
+    );
+    const dayton = DECEMBER_23_REPORTS.find((report) => report.shopId === "dayton");
+    const meeting = dayton?.findings.find((finding) => finding.id === "2026-12-23-dayton-jeff-haney-01");
+    assert.equal(meeting?.start, "07:03");
+    assert.equal(meeting?.end, "08:37");
+    assert.equal(meeting?.minutes, 94);
+    assert.equal(meeting?.recommendation, null);
+    assert.equal(meeting?.suggested, "Review. Non-Pro attendance may or may not be valid.");
+    assert.equal(meeting?.detail, "Clocked. Activity: Shop Meeting. No service order on this punch.");
+    const haneyGap = dayton?.findings.find((finding) => finding.id === "2026-12-23-dayton-jeff-haney-05");
+    assert.equal(haneyGap?.start, "10:59");
+    assert.equal(haneyGap?.end, "11:31");
+    assert.equal(haneyGap?.minutes, 32);
+    assert.equal(haneyGap?.recommendation?.orderId, "D-92902");
+    assert.equal(
+      haneyGap?.recommendation?.summary,
+      "Start D-92902 Onsite Travel Call Out Fe ... at 10:59 AM instead of 11:31 AM. The timesheet has no service order on this stretch.",
+    );
+    const testDrive = dayton?.findings.find((finding) => finding.id === "2026-12-23-dayton-cole-lozan-10");
+    assert.equal(testDrive?.suggested, "Covered by Non-Pro. No edit.");
+    assert.equal(testDrive?.detail, "Clocked. Activity: Normal Non Pro. No service order on this punch. Clock In Comment: “Test drive CED”.");
+    const shopClean = dayton?.findings.find((finding) => finding.id === "2026-12-23-dayton-tanveer-dhaliwal-04");
+    assert.equal(shopClean?.suggested, "Covered by Non-Pro. No edit.");
+    const clarkMeeting = dayton?.findings.find((finding) => finding.id === "2026-12-23-dayton-chris-clark-01");
+    assert.equal(clarkMeeting?.start, "07:03");
+    assert.equal(clarkMeeting?.end, "07:22");
+    assert.equal(clarkMeeting?.minutes, 19);
+    assert.equal(clarkMeeting?.suggested, "Review. Non-Pro attendance may or may not be valid.");
+    const covington = DECEMBER_23_REPORTS.find((report) => report.shopId === "covington");
+    const wirick = covington?.findings.find((finding) => finding.id === "2026-12-23-covington-cline-wirick-04");
+    assert.equal(wirick?.start, "10:22");
+    assert.equal(wirick?.end, "10:24");
+    assert.equal(wirick?.minutes, 2);
+    assert.equal(wirick?.recommendation?.orderId, "C-89674");
+    const shelton = covington?.findings.find((finding) => finding.id === "2026-12-23-covington-dane-shelton-05");
+    assert.equal(shelton?.start, "16:29");
+    assert.equal(shelton?.end, "16:46");
+    assert.equal(shelton?.minutes, 17);
+    assert.equal(shelton?.recommendation?.orderId, "C-92724");
+    const greenville = DECEMBER_23_REPORTS.find((report) => report.shopId === "greenville");
+    const johnson = greenville?.findings.find((finding) => finding.id === "2026-12-23-greenville-david-johnson-06");
+    assert.equal(johnson?.start, "13:32");
+    assert.equal(johnson?.end, "13:36");
+    assert.equal(johnson?.minutes, 4);
+    assert.equal(johnson?.recommendation?.orderId, "G-92876");
+    const waiting = greenville?.findings.find((finding) => finding.id === "2026-12-23-greenville-paul-henry-07");
+    assert.equal(waiting?.start, "16:05");
+    assert.equal(waiting?.end, "16:08");
+    assert.equal(waiting?.minutes, 3);
+    assert.equal(waiting?.suggested, "Non-Pro “waiting on job”. That stretch stays off billable service-order time.");
+    const springfield = DECEMBER_23_REPORTS.find((report) => report.shopId === "springfield");
+    const cleanup = springfield?.findings.find((finding) => finding.id === "2026-12-23-springfield-john-spichty-01");
+    assert.equal(cleanup?.start, "06:59");
+    assert.equal(cleanup?.end, "10:43");
+    assert.equal(cleanup?.minutes, 224);
+    assert.equal(cleanup?.suggested, "Review. Non-Pro attendance may or may not be valid.");
+    const queary = springfield?.findings.find((finding) => finding.id === "2026-12-23-springfield-chris-queary-02");
+    assert.equal(queary?.start, "07:14");
+    assert.equal(queary?.end, "10:38");
+    assert.equal(queary?.minutes, 204);
+    assert.equal(queary?.suggested, "Review. Non-Pro attendance may or may not be valid.");
+    assert.equal(queary?.detail, "Clocked. Activity: Normal Non Pro. No service order on this punch. Clock In Comment: “cleaning shop”.");
+    const columbus = DECEMBER_23_REPORTS.find((report) => report.shopId === "columbus");
+    const hill = columbus?.findings.find((finding) => finding.id === "2026-12-23-columbus-stephen-hill-05");
+    assert.equal(hill?.start, "10:44");
+    assert.equal(hill?.end, "10:46");
+    assert.equal(hill?.minutes, 2);
+    assert.equal(hill?.recommendation?.orderId, "CL-92832");
+    assert.equal(
+      hill?.recommendation?.summary,
+      "Start CL-92832 Remove and replace tire o ... at 10:44 AM instead of 10:46 AM. The timesheet has no service order on this stretch.",
+    );
+    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_23_REPORTS, { day: wednesdayDecember23, shopId: "dayton" }), [
+      "2026-12-23-dayton-brayden-mapp-04",
+      "2026-12-23-dayton-jeff-haney-01",
+      "2026-12-23-dayton-jeff-haney-05",
+      "2026-12-23-dayton-jeff-haney-08",
+      "2026-12-23-dayton-tanveer-dhaliwal-09",
+      "2026-12-23-dayton-tanveer-dhaliwal-11",
+      "2026-12-23-dayton-chris-clark-01",
+    ]);
+    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_23_REPORTS, { day: wednesdayDecember23, shopId: "covington" }), [
+      "2026-12-23-covington-cline-wirick-04",
+      "2026-12-23-covington-dane-shelton-05",
+      "2026-12-23-covington-kody-peters-01",
+    ]);
+    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_23_REPORTS, { day: wednesdayDecember23, shopId: "greenville" }), [
+      "2026-12-23-greenville-david-johnson-06",
+    ]);
+    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_23_REPORTS, { day: wednesdayDecember23, shopId: "springfield" }), [
+      "2026-12-23-springfield-john-spichty-01",
+      "2026-12-23-springfield-john-spichty-03",
+      "2026-12-23-springfield-john-spichty-05",
+      "2026-12-23-springfield-chris-queary-02",
+      "2026-12-23-springfield-chris-queary-06",
+    ]);
+    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_23_REPORTS, { day: wednesdayDecember23, shopId: "columbus" }), [
+      "2026-12-23-columbus-stephen-hill-05",
+    ]);
+    assert.deepEqual(requiredDecisionFindingIds(DECEMBER_23_REPORTS, { day: wednesdayDecember23, shopId: "mobile" }), []);
   });
 });
 
