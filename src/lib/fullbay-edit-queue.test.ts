@@ -56,6 +56,10 @@ const COVINGTON_DEC_16 = "928734d8-3f30-446e-85e2-3af2cf153187";
 const SPRINGFIELD_DEC_17 = "5b0d6f53-7524-437f-9672-99d1093d345a";
 const DAYTON_DEC_17 = "420c710b-677c-4ef8-8950-d5d6b8351e18";
 const COVINGTON_DEC_17 = "cfbbf32d-040d-447d-a2c1-bdfd952ca8ea";
+const COLUMBUS_DEC_18 = "5630c028-f87c-41ee-86a3-d13dbc3c050d";
+const GREENVILLE_DEC_18 = "75303c97-f5f8-4122-8b76-a671386bb6f6";
+const DAYTON_DEC_22 = "91affb74-5ef8-414c-a5e4-f14468da6b26";
+const COLUMBUS_DEC_23 = "42c4975b-a39a-4029-8d15-e16eed725fcf";
 const RESTORED_DEC_7 = [
   "5ccf2687-0628-41bd-804f-1d1fda4e7ed0",
   "5fdccc79-e38d-42b1-9267-bd3943616a83",
@@ -894,15 +898,19 @@ describe("wiped queue seed", () => {
     assert.ok(greenville.edits.every((edit) => edit.status === "applied" && edit.appliedAt === "2026-12-05T11:03:06.649Z"));
     assert.ok(RESTORED_DEC_7.every((id) => queue.batches.some((item) => item.id === id)));
     assert.ok(RESTORED_DEC_7_SHOP_DAYS.every((id) => queue.batches.some((item) => item.id === id)));
-    assert.equal(queue.batches.length, 287);
+    assert.equal(queue.batches.length, 308);
     assert.equal(queue.batches.some((item) => item.id === COVINGTON_DEC_16), true);
     assert.equal(queue.batches.some((item) => item.id === SPRINGFIELD_DEC_17), true);
     assert.equal(queue.batches.some((item) => item.id === DAYTON_DEC_17), true);
-    assert.equal(latestBatch(queue.batches)?.id, COVINGTON_DEC_17);
-    assert.equal(latestBatch(queue.batches)?.submittedAt, "2026-12-18T17:46:55.213Z");
-    assert.equal(latestBatch(queue.batches)?.shopId, "covington");
-    assert.equal(latestBatch(queue.batches)?.days[0], "2026-12-17");
-    assert.equal(latestBatch(queue.batches)?.edits.length, 5);
+    assert.equal(queue.batches.some((item) => item.id === COVINGTON_DEC_17), true);
+    assert.equal(queue.batches.some((item) => item.id === COLUMBUS_DEC_18), true);
+    assert.equal(queue.batches.some((item) => item.id === GREENVILLE_DEC_18), true);
+    assert.equal(queue.batches.some((item) => item.id === DAYTON_DEC_22), true);
+    assert.equal(latestBatch(queue.batches)?.id, COLUMBUS_DEC_23);
+    assert.equal(latestBatch(queue.batches)?.submittedAt, "2026-12-24T13:36:41.359Z");
+    assert.equal(latestBatch(queue.batches)?.shopId, "columbus");
+    assert.equal(latestBatch(queue.batches)?.days[0], "2026-12-23");
+    assert.equal(latestBatch(queue.batches)?.edits.length, 1);
     const restoredDec7 = new Set<string>([...RESTORED_DEC_7, ...RESTORED_DEC_7_SHOP_DAYS]);
     assert.equal(
       pendingBatches(queue.batches).some((item) => item.id === GREENVILLE_DEC_4 || item.id === COLUMBUS_DEC_4 || restoredDec7.has(item.id)),
@@ -934,11 +942,11 @@ describe("fullbay edit queue file", { concurrency: false }, () => {
       const latestResponse = await latest();
       assert.equal(latestResponse.status, 200);
       const latestBody = (await latestResponse.json()) as { batch: FullbayEditBatch | null; batches: FullbayEditBatch[] };
-      assert.equal(latestBody.batches.length, 287);
-      assert.equal(latestBody.batch?.id, COVINGTON_DEC_17);
-      assert.equal(latestBody.batch?.submittedAt, "2026-12-18T17:46:55.213Z");
-      assert.equal(latestBody.batch?.shopId, "covington");
-      assert.equal(latestBody.batch?.edits.length, 5);
+      assert.equal(latestBody.batches.length, 308);
+      assert.equal(latestBody.batch?.id, COLUMBUS_DEC_23);
+      assert.equal(latestBody.batch?.submittedAt, "2026-12-24T13:36:41.359Z");
+      assert.equal(latestBody.batch?.shopId, "columbus");
+      assert.equal(latestBody.batch?.edits.length, 1);
       assert.equal(latestBody.batches.some((batch) => batch.id === COVINGTON_DEC_3), true);
       assert.equal(latestBody.batches.some((batch) => batch.id === GREENVILLE_DEC_4), true);
       const pendingResponse = await pending();
