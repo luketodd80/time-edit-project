@@ -12589,7 +12589,7 @@
     {
       "day": "2026-12-23",
       "shopId": "columbus",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "derek-roby",
@@ -12610,7 +12610,7 @@
           "name": "Stephen Hill",
           "clockedHours": 8.92,
           "soHours": 8.86,
-          "addedMinutes": 0
+          "addedMinutes": 2
         }
       ]
     },
@@ -12806,6 +12806,20 @@
           "name": "John Spichty",
           "clockedHours": 5.2,
           "soHours": 1.16,
+          "addedMinutes": 0
+        }
+      ]
+    },
+    {
+      "day": "2026-12-24",
+      "shopId": "dayton",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "zach-spencer",
+          "name": "Zach Spencer",
+          "clockedHours": 5.89,
+          "soHours": 5.54,
           "addedMinutes": 0
         }
       ]
