@@ -5,14 +5,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { defaultPendingDays, formatDay, formatDayShort, formatTimestamp, reviewWindow, todayInNewYork } from "@/lib/dates";
 import { SIGNOFF_APPLY_SUFFIX, signoffApplyMessage, type SignoffLineBlock } from "@/lib/fullbay-edit-queue";
-import { auditLabel, auditStatus, dayChipState, dayUtilization, shopName, shopsInScope, signoffKey } from "@/lib/review";
+import { auditLabel, auditStatus, dayChipState, shopName, shopsInScope, signoffKey, sumTotals, techTotals } from "@/lib/review";
 import { SEED } from "@/lib/seed";
 import type { Decision, ShopFilter, ShopId, Signoff } from "@/lib/types";
-import { formatPercent } from "@/lib/time";
-
-function percentOrDash(ratio: number | null): string {
-  return ratio == null ? "—" : formatPercent(ratio);
-}
+import { UtilizationValue } from "@/components/utilization-value";
 
 export function DayBar({
   shopId,
@@ -144,7 +140,8 @@ export function DayBar({
           <tbody>
             {windowDays.map((day) => {
               const status = auditStatus(day, shops, signoffs);
-              const ratios = dayUtilization(SEED, day, shops, decisions);
+              const scoped = SEED.filter((report) => report.day === day && shops.includes(report.shopId));
+              const sum = sumTotals(techTotals(scoped, decisions));
               const tone = status === "approved" ? "bg-green-50" : "bg-amber-50";
               return (
                 <tr key={day} className={`border-b last:border-b-0 ${tone}`}>
@@ -168,8 +165,8 @@ export function DayBar({
                       </td>
                     );
                   })}
-                  <td className="px-4 py-2 whitespace-nowrap">{percentOrDash(ratios.original)}</td>
-                  <td className="px-4 py-2 whitespace-nowrap">{percentOrDash(ratios.corrected)}</td>
+                  <td className="px-4 py-2 whitespace-nowrap"><UtilizationValue soHours={sum.baselineSoHours} clockedHours={sum.clockedHours} /></td>
+                  <td className="px-4 py-2 whitespace-nowrap"><UtilizationValue soHours={sum.baselineSoHours + sum.addedMinutes / 60} clockedHours={sum.clockedHours} /></td>
                 </tr>
               );
             })}

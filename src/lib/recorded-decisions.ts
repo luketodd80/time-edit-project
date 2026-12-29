@@ -1,7 +1,20 @@
-import { editAddsNoJobTime, latestQueueEdit, type FullbayEditBatch, type FullbayQueueEdit } from "@/lib/fullbay-edit-queue";
+import { editAddsNoJobTime, latestQueueEdit, type FullbayEditBatch, type FullbayQueueEdit, type FullbayQueueRequest } from "@/lib/fullbay-edit-queue";
 import { isStaleMoveTimeQueueEdit, moveTimeLeftoversApplied } from "@/lib/move-time";
 import { buildNonProEdit } from "@/lib/nonpro";
 import type { DayReport, Decision, Finding, NonProEditPayload, NonProRemainder } from "@/lib/types";
+
+/** Decisions represented by one submit: queued edits plus decided rejects. */
+export function decisionsFromQueueRequest(request: FullbayQueueRequest, reports: DayReport[]): Record<string, Decision> {
+  const batch: FullbayEditBatch = {
+    id: "submit-preview",
+    submittedAt: request.submittedAt,
+    shopId: request.shopId,
+    days: request.days,
+    edits: request.edits,
+    decided: request.decided,
+  };
+  return withRecordedDecisions({}, [batch], reports);
+}
 
 /**
  * Decisions the Summary, Review, and day punches should use.
@@ -50,7 +63,7 @@ function recordedDecision(
   const editIsLatest = edit != null && editBatch != null && (decidedOnly == null || !isNewer(decidedOnly, editBatch));
   if (editIsLatest && edit) {
     if (isStaleMoveTimeQueueEdit(edit, leftoversOpen)) return null;
-    if (edit.status === "rejected" || editAddsNoJobTime(edit)) return rejectDecision(finding);
+    if (edit.status === "rejected" || edit.status === "failed" || editAddsNoJobTime(edit)) return rejectDecision(finding);
     return decisionFromEdit(edit, finding);
   }
   if (decidedOnly) return rejectDecision(finding);
@@ -94,8 +107,16 @@ function decisionFromEdit(edit: FullbayQueueEdit, finding: Finding | undefined):
 }
 
 function clockDecision(edit: FullbayQueueEdit): Decision {
-  if (edit.decision === "override") return { kind: "override", start: edit.newClockIn, end: edit.newClockOut };
-  return { kind: "accept", start: "", end: "" };
+  const creditedMinutes = Number.isFinite(edit.minutes) && edit.minutes >= 0 ? edit.minutes : undefined;
+  if (edit.decision === "override") {
+    return {
+      kind: "override",
+      start: edit.newClockIn,
+      end: edit.newClockOut,
+      ...(creditedMinutes != null ? { creditedMinutes } : {}),
+    };
+  }
+  return { kind: "accept", start: "", end: "", ...(creditedMinutes != null ? { creditedMinutes } : {}) };
 }
 
 function withCorrections(decision: Decision, edit: FullbayQueueEdit): Decision {

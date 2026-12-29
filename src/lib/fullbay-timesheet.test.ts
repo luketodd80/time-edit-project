@@ -555,7 +555,7 @@ describe("October 5 download", () => {
     assert.ok(dayton);
     const cole = dayton.technicians.find((tech) => tech.id === "cole-lozan");
     assert.equal(cole?.clockedHours, 10.19);
-    assert.equal(cole?.soHours, 9.98);
+    assert.equal(cole?.soHours, 9.97);
     const gap = dayton.findings.find((finding) => finding.techId === "cole-lozan" && finding.kind === "gap");
     assert.equal(gap?.start, "08:14");
     assert.equal(gap?.end, "08:26");
@@ -1451,7 +1451,7 @@ describe("October 12 download", () => {
     const greenville = OCTOBER_12_REPORTS.find((report) => report.shopId === "greenville");
     const clarkDayton = dayton?.technicians.find((tech) => tech.id === "chris-clark");
     const clarkMobile = mobile?.technicians.find((tech) => tech.id === "chris-clark");
-    assert.equal(clarkDayton?.soHours, 7.17);
+    assert.equal(clarkDayton?.soHours, 7.18);
     assert.equal(clarkDayton?.clockedHours, 8.16);
     assert.equal(clarkDayton?.foreignCoveredHours, 1.99);
     assert.equal(clarkMobile?.soHours, 1.99);
@@ -1578,8 +1578,8 @@ describe("October 13 download", () => {
 
   it("keeps a next-day midnight clock-out on the shift and leaves another shop’s order out of these clocked hours", () => {
     const gary = OCTOBER_13_REPORTS.find((report) => report.shopId === "springfield")?.technicians.find((tech) => tech.id === "gary-evans");
-    assert.equal(gary?.clockedHours, 16.27);
-    assert.equal(gary?.soHours, 16.27);
+    assert.equal(gary?.clockedHours, 16.28);
+    assert.equal(gary?.soHours, 16.28);
     const overnight = OCTOBER_13_REPORTS.find((report) => report.shopId === "springfield")?.findings.find(
       (finding) => finding.techId === "gary-evans" && finding.start === "12:32",
     );
@@ -1591,10 +1591,10 @@ describe("October 13 download", () => {
     const greenville = OCTOBER_13_REPORTS.find((report) => report.shopId === "greenville");
     const hickmanDayton = dayton?.technicians.find((tech) => tech.id === "kyle-hickman");
     const hickmanGreenville = greenville?.technicians.find((tech) => tech.id === "kyle-hickman");
-    assert.equal(hickmanDayton?.soHours, 2.91);
+    assert.equal(hickmanDayton?.soHours, 2.92);
     assert.equal(hickmanDayton?.clockedHours, 2.94);
     assert.equal(hickmanDayton?.foreignCoveredHours, 1.47);
-    assert.equal(hickmanGreenville?.soHours, 6.1);
+    assert.equal(hickmanGreenville?.soHours, 6.11);
     assert.equal(hickmanGreenville?.clockedHours, 6.12);
   });
 });
@@ -1735,7 +1735,7 @@ describe("October 14 download", () => {
     const greenville = OCTOBER_14_REPORTS.find((report) => report.shopId === "greenville");
     const hickmanCovington = covington?.technicians.find((tech) => tech.id === "kyle-hickman");
     const hickmanGreenville = greenville?.technicians.find((tech) => tech.id === "kyle-hickman");
-    assert.equal(hickmanCovington?.soHours, 6.9);
+    assert.equal(hickmanCovington?.soHours, 6.89);
     assert.equal(hickmanCovington?.clockedHours, 7.35);
     assert.equal(hickmanGreenville?.soHours, 1.26);
     assert.equal(hickmanGreenville?.clockedHours, 1.91);
@@ -1877,13 +1877,13 @@ describe("October 15 download", () => {
     assert.equal(willsSpringfield?.soHours, 4.9);
     assert.equal(willsSpringfield?.clockedHours, 5.54);
     assert.equal(willsSpringfield?.foreignCoveredHours, 0.77);
-    assert.equal(willsGreenville?.soHours, 4.16);
+    assert.equal(willsGreenville?.soHours, 4.17);
     assert.equal(willsGreenville?.clockedHours, 4.17);
     const clarkDayton = dayton?.technicians.find((tech) => tech.id === "chris-clark");
     const clarkMobile = mobile?.technicians.find((tech) => tech.id === "chris-clark");
-    assert.equal(clarkDayton?.soHours, 6.39);
-    assert.equal(clarkDayton?.clockedHours, 6.39);
-    assert.equal(clarkMobile?.soHours, 4.07);
+    assert.equal(clarkDayton?.soHours, 6.38);
+    assert.equal(clarkDayton?.clockedHours, 6.38);
+    assert.equal(clarkMobile?.soHours, 4.06);
     assert.equal(clarkMobile?.clockedHours, 5.04);
     assert.equal(clarkMobile?.foreignCoveredHours, 6.38);
     const sump = springfield?.findings.find((finding) => finding.techId === "gage-wills" && finding.start === "08:32");
@@ -2017,10 +2017,10 @@ describe("October 16 download", () => {
     const springfield = OCTOBER_16_REPORTS.find((report) => report.shopId === "springfield");
     const clark = dayton?.technicians.find((tech) => tech.id === "chris-clark");
     const haney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
-    assert.equal(clark?.soHours, 6.41);
-    assert.equal(clark?.clockedHours, 7.57);
+    assert.equal(clark?.soHours, 6.42);
+    assert.equal(clark?.clockedHours, 7.58);
     assert.equal(clark?.foreignCoveredHours, undefined);
-    assert.equal(haney?.soHours, 5.9);
+    assert.equal(haney?.soHours, 5.91);
     assert.equal(haney?.clockedHours, 6.52);
     assert.equal(haney?.foreignCoveredHours, undefined);
     assert.equal(
@@ -2148,7 +2148,7 @@ describe("October 17 download", () => {
     assert.equal(joe?.clockedHours, 3.69);
     assert.equal(joe?.soHours, 3.68);
     assert.equal(kyle?.clockedHours, 1.33);
-    assert.equal(kyle?.soHours, 1.32);
+    assert.equal(kyle?.soHours, 1.33);
     assert.equal(
       OCTOBER_17_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -2459,7 +2459,7 @@ describe("October 20 download", () => {
     const dayton = OCTOBER_20_REPORTS.find((report) => report.shopId === "dayton");
     const haney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
     assert.equal(haney?.soHours, 8.48);
-    assert.equal(haney?.clockedHours, 9.95);
+    assert.equal(haney?.clockedHours, 9.96);
     assert.equal(
       OCTOBER_20_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "jeff-haney" && tech.shopId !== "dayton")),
       false,
@@ -2630,14 +2630,14 @@ describe("October 21 download", () => {
     const mobile = OCTOBER_21_REPORTS.find((report) => report.shopId === "mobile");
     const daytonClark = dayton?.technicians.find((tech) => tech.id === "chris-clark");
     const mobileClark = mobile?.technicians.find((tech) => tech.id === "chris-clark");
-    assert.equal(daytonClark?.soHours, 4.69);
+    assert.equal(daytonClark?.soHours, 4.7);
     assert.equal(daytonClark?.clockedHours, 5.51);
     assert.equal(mobileClark?.soHours, 2.5);
     assert.equal(mobileClark?.clockedHours, 3.19);
     assert.equal(mobileClark?.foreignCoveredHours, 4.7);
     const daytonHaney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
     const mobileHaney = mobile?.technicians.find((tech) => tech.id === "jeff-haney");
-    assert.equal(daytonHaney?.soHours, 7.99);
+    assert.equal(daytonHaney?.soHours, 7.98);
     assert.equal(daytonHaney?.clockedHours, 8.81);
     assert.equal(mobileHaney?.soHours, 0.01);
     assert.equal(mobileHaney?.clockedHours, 0.89);
@@ -2827,7 +2827,7 @@ describe("October 22 download", () => {
     const clark = dayton?.technicians.find((tech) => tech.id === "chris-clark");
     assert.equal(haney?.soHours, 6.97);
     assert.equal(haney?.clockedHours, 9.03);
-    assert.equal(clark?.soHours, 7.65);
+    assert.equal(clark?.soHours, 7.66);
     assert.equal(clark?.clockedHours, 8.25);
     assert.equal(
       OCTOBER_22_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "jeff-haney" && tech.shopId !== "dayton")),
@@ -2855,7 +2855,7 @@ describe("October 22 download", () => {
     const covington = OCTOBER_22_REPORTS.find((report) => report.shopId === "covington");
     const henry = covington?.technicians.find((tech) => tech.id === "paul-henry");
     assert.equal(henry?.soHours, 6.04);
-    assert.equal(henry?.clockedHours, 6.42);
+    assert.equal(henry?.clockedHours, 6.41);
     assert.equal(
       OCTOBER_22_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "paul-henry" && tech.shopId !== "covington")),
       false,
@@ -3039,9 +3039,9 @@ describe("October 23 download", () => {
     const haney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
     const clark = dayton?.technicians.find((tech) => tech.id === "chris-clark");
     const wooten = dayton?.technicians.find((tech) => tech.id === "mike-wooten");
-    assert.equal(haney?.soHours, 8.02);
+    assert.equal(haney?.soHours, 8);
     assert.equal(haney?.clockedHours, 8.54);
-    assert.equal(clark?.soHours, 9.12);
+    assert.equal(clark?.soHours, 9.13);
     assert.equal(clark?.clockedHours, 9.28);
     assert.equal(wooten?.soHours, 8.41);
     assert.equal(wooten?.clockedHours, 8.41);
@@ -3072,7 +3072,7 @@ describe("October 23 download", () => {
     const covington = OCTOBER_23_REPORTS.find((report) => report.shopId === "covington");
     const henry = covington?.technicians.find((tech) => tech.id === "paul-henry");
     assert.equal(henry?.soHours, 7.51);
-    assert.equal(henry?.clockedHours, 8.94);
+    assert.equal(henry?.clockedHours, 8.95);
     const henryMeeting = covington?.findings.find((finding) => finding.techId === "paul-henry" && finding.start === "06:57");
     assert.ok(henryMeeting?.nonPro);
     assert.equal(henryMeeting?.recommendation, null);
@@ -3230,9 +3230,9 @@ describe("October 24 download", () => {
     const dane = techs.find((tech) => tech.id === "dane-shelton");
     const paul = techs.find((tech) => tech.id === "paul-henry");
     assert.equal(kody?.clockedHours, 4.93);
-    assert.equal(kody?.soHours, 4.91);
+    assert.equal(kody?.soHours, 4.9);
     assert.equal(dane?.clockedHours, 4.48);
-    assert.equal(dane?.soHours, 4.2);
+    assert.equal(dane?.soHours, 4.22);
     assert.equal(paul?.clockedHours, 4.11);
     assert.equal(paul?.soHours, 4.08);
     assert.equal(kody?.shopId, "covington");
@@ -3449,7 +3449,7 @@ describe("October 26 download", () => {
     const dayton = OCTOBER_26_REPORTS.find((report) => report.shopId === "dayton");
     const haney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
     assert.equal(haney?.soHours, 7.03);
-    assert.equal(haney?.clockedHours, 7.45);
+    assert.equal(haney?.clockedHours, 7.44);
     assert.equal(
       OCTOBER_26_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "jeff-haney" && tech.shopId !== "dayton")),
       false,
@@ -3655,10 +3655,10 @@ describe("October 27 download", () => {
     const queary = techs.find((tech) => tech.id === "chris-queary");
     assert.equal(queary?.shopId, "springfield");
     assert.equal(queary?.clockedHours, 10.02);
-    assert.equal(queary?.soHours, 7.98);
+    assert.equal(queary?.soHours, 7.99);
     const cody = techs.find((tech) => tech.id === "cody-kester");
-    assert.equal(cody?.clockedHours, 8.84);
-    assert.equal(cody?.soHours, 8.85);
+    assert.equal(cody?.clockedHours, 8.85);
+    assert.equal(cody?.soHours, 8.84);
     assert.equal(
       OCTOBER_27_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -3683,7 +3683,7 @@ describe("October 27 download", () => {
     assert.equal(new Set(multiShop).size, multiShop.length);
     const dayton = OCTOBER_27_REPORTS.find((report) => report.shopId === "dayton");
     const haney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
-    assert.equal(haney?.soHours, 7.45);
+    assert.equal(haney?.soHours, 7.46);
     assert.equal(haney?.clockedHours, 8.68);
     assert.equal(
       OCTOBER_27_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "jeff-haney" && tech.shopId !== "dayton")),
@@ -3939,7 +3939,7 @@ describe("October 28 download", () => {
     assert.equal(new Set(multiShop).size, multiShop.length);
     const dayton = OCTOBER_28_REPORTS.find((report) => report.shopId === "dayton");
     const haney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
-    assert.equal(haney?.soHours, 5.65);
+    assert.equal(haney?.soHours, 5.66);
     assert.equal(haney?.clockedHours, 7.33);
     assert.equal(
       OCTOBER_28_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "jeff-haney" && tech.shopId !== "dayton")),
@@ -4172,17 +4172,17 @@ describe("October 29 download", () => {
     );
     const brayden = techs.find((tech) => tech.id === "brayden-mapp");
     assert.equal(brayden?.clockedHours, 10.16);
-    assert.equal(brayden?.soHours, 9.45);
+    assert.equal(brayden?.soHours, 9.46);
     const nick = techs.find((tech) => tech.id === "nick-sontag");
-    assert.equal(nick?.clockedHours, 8.77);
-    assert.equal(nick?.soHours, 8.78);
+    assert.equal(nick?.clockedHours, 8.78);
+    assert.equal(nick?.soHours, 8.76);
     const gary = techs.find((tech) => tech.id === "gary-evans");
     assert.equal(gary?.shopId, "springfield");
     assert.equal(gary?.clockedHours, 0.03);
     assert.equal(gary?.soHours, 0.03);
     const oliver = techs.find((tech) => tech.id === "oliver-todd");
     assert.equal(oliver?.clockedHours, 9.24);
-    assert.equal(oliver?.soHours, 8.94);
+    assert.equal(oliver?.soHours, 8.93);
     assert.equal(
       OCTOBER_29_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -4208,7 +4208,7 @@ describe("October 29 download", () => {
     const dayton = OCTOBER_29_REPORTS.find((report) => report.shopId === "dayton");
     const haney = dayton?.technicians.find((tech) => tech.id === "jeff-haney");
     assert.equal(haney?.soHours, 8.68);
-    assert.equal(haney?.clockedHours, 8.87);
+    assert.equal(haney?.clockedHours, 8.86);
     assert.equal(
       OCTOBER_29_REPORTS.some((report) => report.technicians.some((tech) => tech.id === "jeff-haney" && tech.shopId !== "dayton")),
       false,
@@ -4420,7 +4420,7 @@ describe("October 30 download", () => {
     assert.equal(clark?.soHours, 7.41);
     const zach = techs.find((tech) => tech.id === "zach-spencer");
     assert.equal(zach?.clockedHours, 9.13);
-    assert.equal(zach?.soHours, 9.13);
+    assert.equal(zach?.soHours, 9.12);
     const haney = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(haney?.shopId, "dayton");
     assert.equal(haney?.clockedHours, 8.97);
@@ -4668,7 +4668,7 @@ describe("October 31 download", () => {
     const jack = techs.find((tech) => tech.id === "jack-eversole");
     const gage = techs.find((tech) => tech.id === "gage-wills");
     assert.equal(jack?.clockedHours, 2.7);
-    assert.equal(jack?.soHours, 2.39);
+    assert.equal(jack?.soHours, 2.4);
     assert.equal(gage?.clockedHours, 2.45);
     assert.equal(gage?.soHours, 2.42);
     assert.equal(jack?.shopId, "greenville");
@@ -4874,7 +4874,7 @@ describe("November 2 download", () => {
     );
     const johnson = techs.find((tech) => tech.id === "david-johnson");
     assert.equal(johnson?.clockedHours, 16.03);
-    assert.equal(johnson?.soHours, 8.94);
+    assert.equal(johnson?.soHours, 8.97);
     const cole = techs.find((tech) => tech.id === "cole-lozan");
     assert.equal(cole?.clockedHours, 10.13);
     assert.equal(cole?.soHours, 9.79);
@@ -4884,11 +4884,11 @@ describe("November 2 download", () => {
     const haney = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(haney?.shopId, "dayton");
     assert.equal(haney?.clockedHours, 9.68);
-    assert.equal(haney?.soHours, 9.15);
+    assert.equal(haney?.soHours, 9.16);
     const nate = techs.find((tech) => tech.id === "nate-graf");
     assert.equal(nate?.shopId, "covington");
     assert.equal(nate?.clockedHours, 10.06);
-    assert.equal(nate?.soHours, 6.4);
+    assert.equal(nate?.soHours, 6.41);
     assert.equal(haney?.foreignCoveredHours, undefined);
     assert.equal(
       NOVEMBER_2_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -5174,10 +5174,10 @@ describe("November 3 download", () => {
     );
     const dane = techs.find((tech) => tech.id === "dane-shelton");
     assert.equal(dane?.clockedHours, 15.99);
-    assert.equal(dane?.soHours, 8.73);
+    assert.equal(dane?.soHours, 8.72);
     const cole = techs.find((tech) => tech.id === "cole-lozan");
     assert.equal(cole?.clockedHours, 10.25);
-    assert.equal(cole?.soHours, 9.88);
+    assert.equal(cole?.soHours, 9.87);
     assert.equal(dane?.foreignCoveredHours, undefined);
     assert.equal(
       NOVEMBER_3_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -5508,7 +5508,7 @@ describe("November 4 download", () => {
     assert.equal(clark?.soHours, 11.56);
     const tanveer = techs.find((tech) => tech.id === "tanveer-dhaliwal");
     assert.equal(tanveer?.clockedHours, 5.05);
-    assert.equal(tanveer?.soHours, 4.5);
+    assert.equal(tanveer?.soHours, 4.48);
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
     assert.equal(mike?.clockedHours, 8.57);
@@ -5839,7 +5839,7 @@ describe("November 5 download", () => {
     const jeff = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(jeff?.shopId, "dayton");
     assert.equal(jeff?.clockedHours, 10);
-    assert.equal(jeff?.soHours, 9.23);
+    assert.equal(jeff?.soHours, 9.22);
     const chuck = techs.find((tech) => tech.id === "chuck-williams");
     assert.equal(chuck?.shopId, "covington");
     assert.equal(chuck?.clockedHours, 1.93);
@@ -6139,7 +6139,7 @@ describe("November 6 download", () => {
     assert.equal(jeff?.soHours, 8.07);
     const tanveer = techs.find((tech) => tech.id === "tanveer-dhaliwal");
     assert.equal(tanveer?.clockedHours, 5.05);
-    assert.equal(tanveer?.soHours, 4.81);
+    assert.equal(tanveer?.soHours, 4.82);
     assert.equal(
       NOVEMBER_6_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -6401,7 +6401,7 @@ describe("November 7 download", () => {
     const kody = techs.find((tech) => tech.id === "kody-peters");
     assert.equal(kody?.shopId, "covington");
     assert.equal(kody?.clockedHours, 6.31);
-    assert.equal(kody?.soHours, 6.26);
+    assert.equal(kody?.soHours, 6.25);
     const cline = techs.find((tech) => tech.id === "cline-wirick");
     assert.equal(cline?.shopId, "covington");
     assert.equal(cline?.clockedHours, 4.96);
@@ -6409,11 +6409,11 @@ describe("November 7 download", () => {
     const david = techs.find((tech) => tech.id === "david-johnson");
     assert.equal(david?.shopId, "greenville");
     assert.equal(david?.clockedHours, 4.19);
-    assert.equal(david?.soHours, 4.16);
+    assert.equal(david?.soHours, 4.18);
     const cody = techs.find((tech) => tech.id === "cody-kester");
     assert.equal(cody?.shopId, "greenville");
     assert.equal(cody?.clockedHours, 4.23);
-    assert.equal(cody?.soHours, 4.19);
+    assert.equal(cody?.soHours, 4.2);
     assert.equal(
       NOVEMBER_7_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -6652,7 +6652,7 @@ describe("November 9 download", () => {
     );
     const derek = techs.find((tech) => tech.id === "derek-roby");
     assert.equal(derek?.shopId, "columbus");
-    assert.equal(derek?.clockedHours, 16.21);
+    assert.equal(derek?.clockedHours, 16.22);
     assert.equal(derek?.soHours, 9.25);
     const cole = techs.find((tech) => tech.id === "cole-lozan");
     assert.equal(cole?.shopId, "dayton");
@@ -6661,16 +6661,16 @@ describe("November 9 download", () => {
     const jeff = techs.find((tech) => tech.id === "jeff-haney");
     assert.equal(jeff?.shopId, "dayton");
     assert.equal(jeff?.clockedHours, 9.37);
-    assert.equal(jeff?.soHours, 8.81);
+    assert.equal(jeff?.soHours, 8.8);
     const cody = techs.find((tech) => tech.id === "cody-kester");
     assert.equal(cody?.clockedHours, 8.77);
-    assert.equal(cody?.soHours, 8.77);
+    assert.equal(cody?.soHours, 8.76);
     const dane = techs.find((tech) => tech.id === "dane-shelton");
     assert.equal(dane?.clockedHours, 8.99);
     assert.equal(dane?.soHours, 8.99);
     const stephen = techs.find((tech) => tech.id === "stephen-hill");
     assert.equal(stephen?.clockedHours, 9.26);
-    assert.equal(stephen?.soHours, 9.26);
+    assert.equal(stephen?.soHours, 9.25);
     assert.equal(
       NOVEMBER_9_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -6989,7 +6989,7 @@ describe("November 10 download", () => {
     const cole = techs.find((tech) => tech.id === "cole-lozan");
     assert.equal(cole?.shopId, "dayton");
     assert.equal(cole?.clockedHours, 9.95);
-    assert.equal(cole?.soHours, 9.85);
+    assert.equal(cole?.soHours, 9.88);
     assert.equal(
       techs.every((tech) => tech.clockedHours <= (cole?.clockedHours ?? 0)),
       true,
@@ -7292,7 +7292,7 @@ describe("November 11 download", () => {
     );
     const derek = techs.find((tech) => tech.id === "derek-roby");
     assert.equal(derek?.shopId, "columbus");
-    assert.equal(derek?.clockedHours, 16.2);
+    assert.equal(derek?.clockedHours, 16.19);
     assert.equal(derek?.soHours, 9.18);
     const cole = techs.find((tech) => tech.id === "cole-lozan");
     assert.equal(cole?.shopId, "dayton");
@@ -8015,7 +8015,7 @@ describe("November 13 download", () => {
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
     assert.equal(mike?.clockedHours, 9.19);
-    assert.equal(mike?.soHours, 3.08);
+    assert.equal(mike?.soHours, 3.07);
     const tanveer = techs.find((tech) => tech.id === "tanveer-dhaliwal");
     assert.equal(tanveer?.clockedHours, 5.01);
     assert.equal(tanveer?.soHours, 5.01);
@@ -8284,11 +8284,11 @@ describe("November 14 download", () => {
     const joe = techs.find((tech) => tech.id === "joe-hueber");
     assert.equal(joe?.shopId, "covington");
     assert.equal(joe?.clockedHours, 2.74);
-    assert.equal(joe?.soHours, 2.74);
+    assert.equal(joe?.soHours, 2.73);
     const oliver = techs.find((tech) => tech.id === "oliver-todd");
     assert.equal(oliver?.shopId, "covington");
     assert.equal(oliver?.clockedHours, 3.61);
-    assert.equal(oliver?.soHours, 3.5);
+    assert.equal(oliver?.soHours, 3.49);
     assert.equal(
       techs.every((tech) => tech.clockedHours <= (kody?.clockedHours ?? 0)),
       true,
@@ -8561,8 +8561,8 @@ describe("November 16 download", () => {
     assert.equal(nate?.soHours, 9.04);
     assert.equal(techs.some((tech) => tech.id === "nate-graf"), false);
     const queary = techs.find((tech) => tech.id === "chris-queary");
-    assert.equal(queary?.clockedHours, 9.92);
-    assert.equal(queary?.soHours, 9.88);
+    assert.equal(queary?.clockedHours, 9.91);
+    assert.equal(queary?.soHours, 9.87);
     const tanveer = techs.find((tech) => tech.id === "tanveer-dhaliwal");
     assert.equal(tanveer?.clockedHours, 4.94);
     assert.equal(tanveer?.soHours, 4.48);
@@ -8915,7 +8915,7 @@ describe("November 17 download", () => {
     );
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
-    assert.equal(mike?.clockedHours, 9.38);
+    assert.equal(mike?.clockedHours, 9.37);
     assert.equal(mike?.soHours, 7.62);
     const nate = techs.find((tech) => tech.id === "nathaniel-graf");
     assert.equal(nate?.name, "Nathaniel Graf");
@@ -8930,7 +8930,7 @@ describe("November 17 download", () => {
     assert.equal(seth?.name, "Seth Wogoman");
     assert.equal(seth?.shopId, "greenville");
     assert.equal(seth?.clockedHours, 8.89);
-    assert.equal(seth?.soHours, 8.42);
+    assert.equal(seth?.soHours, 8.43);
     assert.equal(
       techs.every((tech) => tech.clockedHours <= (dane?.clockedHours ?? 0)),
       true,
@@ -9280,8 +9280,8 @@ describe("November 18 download", () => {
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle-full-user"), false);
     const mike = techs.find((tech) => tech.id === "mike-wooten");
     assert.equal(mike?.shopId, "springfield");
-    assert.equal(mike?.clockedHours, 9.28);
-    assert.equal(mike?.soHours, 7.94);
+    assert.equal(mike?.clockedHours, 9.29);
+    assert.equal(mike?.soHours, 7.95);
     const nate = techs.find((tech) => tech.id === "nathaniel-graf");
     assert.equal(nate?.name, "Nathaniel Graf");
     assert.equal(nate?.shopId, "covington");
@@ -9621,8 +9621,8 @@ describe("November 19 download", () => {
     assert.equal(nate?.soHours, 9.05);
     assert.equal(techs.some((tech) => tech.id === "nate-graf"), false);
     const dane = techs.find((tech) => tech.id === "dane-shelton");
-    assert.equal(dane?.clockedHours, 9.13);
-    assert.equal(dane?.soHours, 9.14);
+    assert.equal(dane?.clockedHours, 9.14);
+    assert.equal(dane?.soHours, 9.13);
     assert.equal(
       NOVEMBER_19_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -10232,12 +10232,12 @@ describe("November 21 download", () => {
     assert.equal(nate?.name, "Nathaniel Graf");
     assert.equal(nate?.shopId, "covington");
     assert.equal(nate?.clockedHours, 3.06);
-    assert.equal(nate?.soHours, 2.98);
+    assert.equal(nate?.soHours, 2.99);
     assert.equal(techs.some((tech) => tech.id === "nate-graf"), false);
     const dane = techs.find((tech) => tech.id === "dane-shelton");
     assert.equal(dane?.shopId, "covington");
     assert.equal(dane?.clockedHours, 4.66);
-    assert.equal(dane?.soHours, 4.63);
+    assert.equal(dane?.soHours, 4.62);
     const jack = techs.find((tech) => tech.id === "jack-eversole");
     assert.equal(jack?.shopId, "greenville");
     assert.equal(jack?.clockedHours, 4.1);
@@ -10245,7 +10245,7 @@ describe("November 21 download", () => {
     const gage = techs.find((tech) => tech.id === "gage-wills");
     assert.equal(gage?.shopId, "greenville");
     assert.equal(gage?.clockedHours, 3.96);
-    assert.equal(gage?.soHours, 3.68);
+    assert.equal(gage?.soHours, 3.69);
     assert.equal(techs.some((tech) => tech.id === "jimmy-shinkle" || tech.id === "jimmy-shinkle-full-user"), false);
     assert.equal(
       techs.every((tech) => tech.clockedHours <= (kody?.clockedHours ?? 0)),
@@ -10504,33 +10504,33 @@ describe("November 23 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [tech.id, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
+      "anthony-montgomery": [9.03, 8.99],
       "brayden-mapp": [9.04, 8.77],
+      "chris-clark": [8.36, 8.13],
+      "chris-queary": [8.06, 7.94],
+      "cline-wirick": [8.73, 8.71],
+      "cody-kester": [8.73, 8.67],
+      "colby-purvis": [9.04, 9.04],
       "cole-lozan": [8.69, 8.68],
-      "chris-clark": [8.36, 8.12],
-      "colby-purvis": [9.04, 9.05],
-      "tanveer-dhaliwal": [5.13, 5.12],
-      "jeff-haney": [9.02, 7.79],
-      "zach-spencer": [9.11, 8.95],
-      "joe-hueber": [9.03, 8.94],
-      "matthew-brookey": [9.1, 3.91],
-      "dane-shelton": [9.08, 9.06],
-      "oliver-todd": [9.04, 8.74],
-      "nathaniel-graf": [8.92, 8.92],
-      "anthony-montgomery": [9.03, 8.98],
-      "cline-wirick": [8.72, 8.71],
+      "dane-shelton": [9.08, 9.05],
       "david-johnson": [6.93, 6.66],
-      "gage-wills": [8.93, 8.9],
-      "kyle-hickman": [8.77, 7.79],
-      "jack-eversole": [9.03, 8.41],
-      "seth-wogoman": [7.96, 6.89],
-      "cody-kester": [8.74, 8.68],
-      "paul-henry": [4.66, 3.96],
-      "mike-wooten": [10.13, 8.88],
-      "chris-queary": [8.06, 7.93],
+      "derek-roby": [9.25, 9.21],
+      "gage-wills": [8.94, 8.91],
+      "griffin-davis": [9.5, 9.48],
+      "jack-eversole": [9.04, 8.41],
+      "jeff-haney": [9.02, 7.79],
+      "joe-hueber": [9.04, 8.96],
       "john-spichty": [8.57, 7.42],
-      "griffin-davis": [9.5, 9.49],
-      "derek-roby": [9.25, 9.22],
-      "stephen-hill": [9.34, 9.3],
+      "kyle-hickman": [8.77, 7.8],
+      "matthew-brookey": [9.09, 3.92],
+      "mike-wooten": [10.14, 8.89],
+      "nathaniel-graf": [8.92, 8.91],
+      "oliver-todd": [9.04, 8.74],
+      "paul-henry": [4.66, 3.96],
+      "seth-wogoman": [7.97, 6.89],
+      "stephen-hill": [9.34, 9.31],
+      "tanveer-dhaliwal": [5.13, 5.12],
+      "zach-spencer": [9.11, 8.93],
     });
     const nate = techs.find((tech) => tech.id === "nathaniel-graf");
     assert.equal(nate?.name, "Nathaniel Graf");
@@ -10832,35 +10832,35 @@ describe("November 24 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [9.05, 8.87],
-      "dayton:cole-lozan": [9.31, 9.29],
-      "dayton:chris-clark": [8.79, 7.58],
-      "dayton:colby-purvis": [9.21, 9.16],
-      "dayton:tanveer-dhaliwal": [9.04, 8.13],
-      "dayton:jeff-haney": [9.77, 8.49],
-      "dayton:zach-spencer": [8.73, 8.7],
-      "dayton:cody-kester": [0.48, 0.48],
-      "covington:joe-hueber": [9.03, 8.98],
-      "covington:matthew-brookey": [9, 7.64],
-      "covington:dane-shelton": [8.21, 8.2],
-      "covington:oliver-todd": [8.67, 8.03],
-      "covington:nathaniel-graf": [9.19, 6.38],
-      "covington:anthony-montgomery": [9.2, 9.21],
-      "covington:cline-wirick": [9.01, 8.79],
-      "covington:kody-peters": [9.46, 9.15],
-      "greenville:david-johnson": [8.99, 8.96],
-      "greenville:gage-wills": [8.88, 8.5],
-      "greenville:kyle-hickman": [7.41, 7.4],
-      "greenville:jack-eversole": [8.81, 6.54],
-      "greenville:seth-wogoman": [8.78, 6.27],
-      "greenville:cody-kester": [8.29, 8.2],
-      "greenville:paul-henry": [6.16, 5.44],
-      "springfield:mike-wooten": [9.36, 9.34],
-      "springfield:chris-queary": [9.71, 8.58],
-      "springfield:john-spichty": [7.18, 2.26],
+      "columbus:derek-roby": [9.1, 9.08],
       "columbus:griffin-davis": [8.98, 8.95],
-      "columbus:derek-roby": [9.11, 9.08],
       "columbus:stephen-hill": [9.51, 9.5],
+      "covington:anthony-montgomery": [9.21, 9.2],
+      "covington:cline-wirick": [9.01, 8.79],
+      "covington:dane-shelton": [8.22, 8.21],
+      "covington:joe-hueber": [9.03, 8.98],
+      "covington:kody-peters": [9.46, 9.14],
+      "covington:matthew-brookey": [9.01, 7.64],
+      "covington:nathaniel-graf": [9.19, 6.37],
+      "covington:oliver-todd": [8.68, 8.04],
+      "dayton:brayden-mapp": [9.04, 8.88],
+      "dayton:chris-clark": [8.78, 7.59],
+      "dayton:cody-kester": [0.48, 0.48],
+      "dayton:colby-purvis": [9.21, 9.16],
+      "dayton:cole-lozan": [9.31, 9.29],
+      "dayton:jeff-haney": [9.77, 8.48],
+      "dayton:tanveer-dhaliwal": [9.04, 8.13],
+      "dayton:zach-spencer": [8.72, 8.7],
+      "greenville:cody-kester": [8.29, 8.2],
+      "greenville:david-johnson": [9, 8.97],
+      "greenville:gage-wills": [8.87, 8.49],
+      "greenville:jack-eversole": [8.8, 6.54],
+      "greenville:kyle-hickman": [7.41, 7.4],
+      "greenville:paul-henry": [6.16, 5.43],
+      "greenville:seth-wogoman": [8.79, 6.27],
+      "springfield:chris-queary": [9.72, 8.59],
+      "springfield:john-spichty": [7.18, 2.26],
+      "springfield:mike-wooten": [9.36, 9.32],
     });
     const nate = techs.find((tech) => tech.id === "nathaniel-graf");
     assert.equal(nate?.name, "Nathaniel Graf");
@@ -11158,34 +11158,34 @@ describe("November 25 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [9.99, 9.83],
-      "dayton:cole-lozan": [9.94, 9.89],
-      "dayton:chris-clark": [9.17, 7.91],
-      "dayton:colby-purvis": [9.09, 9.08],
-      "dayton:tanveer-dhaliwal": [5.03, 5.03],
-      "dayton:jeff-haney": [9.61, 9.12],
-      "dayton:zach-spencer": [9.15, 9.14],
-      "dayton:cody-kester": [5.29, 4.84],
-      "covington:joe-hueber": [8.87, 8.85],
-      "covington:matthew-brookey": [8.57, 7.54],
-      "covington:dane-shelton": [8.94, 8.16],
-      "covington:oliver-todd": [7.97, 7.63],
-      "covington:nathaniel-graf": [8.67, 8.63],
+      "columbus:derek-roby": [6.19, 6.05],
+      "columbus:griffin-davis": [9.24, 9.12],
+      "columbus:stephen-hill": [8.96, 8.93],
       "covington:anthony-montgomery": [8.81, 8.8],
       "covington:cline-wirick": [9.4, 8.94],
-      "covington:kody-peters": [9.06, 8.94],
-      "greenville:david-johnson": [7.58, 7.51],
-      "greenville:gage-wills": [7.63, 7.06],
-      "greenville:kyle-hickman": [7.83, 7.27],
-      "greenville:jack-eversole": [9.21, 7.18],
-      "greenville:seth-wogoman": [6.62, 6.39],
+      "covington:dane-shelton": [8.93, 8.16],
+      "covington:joe-hueber": [8.87, 8.86],
+      "covington:kody-peters": [9.07, 8.93],
+      "covington:matthew-brookey": [8.56, 7.55],
+      "covington:nathaniel-graf": [8.66, 8.63],
+      "covington:oliver-todd": [7.97, 7.64],
+      "dayton:brayden-mapp": [9.99, 9.83],
+      "dayton:chris-clark": [9.17, 7.9],
+      "dayton:cody-kester": [5.29, 4.84],
+      "dayton:colby-purvis": [9.09, 9.07],
+      "dayton:cole-lozan": [9.94, 9.89],
+      "dayton:jeff-haney": [9.61, 9.12],
+      "dayton:tanveer-dhaliwal": [5.03, 5.02],
+      "dayton:zach-spencer": [9.16, 9.14],
       "greenville:cody-kester": [3.61, 2.57],
-      "greenville:paul-henry": [6.98, 6.43],
-      "springfield:chris-queary": [8.17, 6.8],
-      "springfield:john-spichty": [7.58, 5.11],
-      "columbus:griffin-davis": [9.23, 9.14],
-      "columbus:derek-roby": [6.19, 6.05],
-      "columbus:stephen-hill": [8.96, 8.93],
+      "greenville:david-johnson": [7.58, 7.51],
+      "greenville:gage-wills": [7.62, 7.05],
+      "greenville:jack-eversole": [9.22, 7.19],
+      "greenville:kyle-hickman": [7.83, 7.26],
+      "greenville:paul-henry": [6.98, 6.44],
+      "greenville:seth-wogoman": [6.62, 6.38],
+      "springfield:chris-queary": [8.16, 6.79],
+      "springfield:john-spichty": [7.58, 5.12],
     });
     const nate = techs.find((tech) => tech.id === "nathaniel-graf");
     assert.equal(nate?.name, "Nathaniel Graf");
@@ -11491,33 +11491,33 @@ describe("November 30 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [9, 8.59],
-      "dayton:colby-purvis": [9.05, 9.04],
-      "dayton:cole-lozan": [10.02, 9.96],
-      "dayton:tanveer-dhaliwal": [5.05, 5.04],
-      "dayton:zach-spencer": [9, 8.99],
-      "dayton:jeff-haney": [8.72, 7.81],
-      "dayton:cody-kester": [6.84, 6.84],
+      "columbus:chris-clark": [11.61, 9.03],
+      "columbus:derek-roby": [9.27, 9.23],
+      "columbus:griffin-davis": [9.46, 9.45],
+      "columbus:stephen-hill": [9.48, 9.46],
+      "covington:anthony-montgomery": [9.11, 9.03],
+      "covington:cline-wirick": [9.02, 7.62],
+      "covington:dane-shelton": [9, 8.78],
+      "covington:joe-hueber": [9.05, 9.04],
       "covington:matthew-brookey": [8.65, 7.61],
       "covington:nathaniel-graf": [9.07, 8.89],
-      "covington:joe-hueber": [9.06, 9.03],
-      "covington:cline-wirick": [9.02, 7.62],
-      "covington:dane-shelton": [9.01, 8.78],
       "covington:oliver-todd": [8.91, 8.58],
-      "covington:anthony-montgomery": [9.11, 9.04],
-      "greenville:kyle-hickman": [9.17, 8.89],
-      "greenville:david-johnson": [9.02, 8.99],
+      "dayton:brayden-mapp": [9, 8.58],
+      "dayton:cody-kester": [6.84, 6.84],
+      "dayton:colby-purvis": [9.04, 9.03],
+      "dayton:cole-lozan": [10.02, 9.99],
+      "dayton:jeff-haney": [8.73, 7.8],
+      "dayton:tanveer-dhaliwal": [5.05, 5.04],
+      "dayton:zach-spencer": [9, 8.99],
+      "greenville:cody-kester": [1.65, 1.6],
+      "greenville:david-johnson": [9.01, 8.99],
       "greenville:gage-wills": [9.04, 8.53],
-      "greenville:seth-wogoman": [7.97, 7.05],
-      "greenville:cody-kester": [1.65, 1.61],
-      "greenville:paul-henry": [6.41, 5.89],
+      "greenville:kyle-hickman": [9.17, 8.89],
+      "greenville:paul-henry": [6.42, 5.88],
+      "greenville:seth-wogoman": [7.96, 7.05],
       "springfield:chris-queary": [10.14, 9.69],
       "springfield:john-spichty": [8.59, 5.16],
-      "springfield:mike-wooten": [8.32, 5.94],
-      "columbus:chris-clark": [11.6, 9.03],
-      "columbus:griffin-davis": [9.46, 9.44],
-      "columbus:derek-roby": [9.27, 9.22],
-      "columbus:stephen-hill": [9.49, 9.46],
+      "springfield:mike-wooten": [8.31, 5.95],
     });
     const nate = techs.find((tech) => tech.id === "nathaniel-graf");
     assert.equal(nate?.name, "Nathaniel Graf");
@@ -11820,31 +11820,31 @@ describe("December 1 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [9.12, 8.82],
-      "dayton:jeff-haney": [9.98, 8.8],
-      "dayton:tanveer-dhaliwal": [8.93, 8.51],
-      "dayton:zach-spencer": [9.79, 9.67],
-      "dayton:cody-kester": [1.4, 1.25],
-      "dayton:cole-lozan": [9.33, 9.28],
-      "covington:kody-peters": [9.21, 9.19],
-      "covington:joe-hueber": [9.07, 8.98],
-      "covington:dane-shelton": [9.04, 9.03],
-      "covington:oliver-todd": [8.89, 8.84],
-      "covington:anthony-montgomery": [8.96, 8.89],
-      "covington:cline-wirick": [9.68, 9.46],
-      "greenville:kyle-hickman": [9.3, 9.29],
-      "greenville:david-johnson": [9, 8.94],
-      "greenville:jack-eversole": [9.08, 8.48],
-      "greenville:gage-wills": [8.91, 8.71],
-      "greenville:seth-wogoman": [8.73, 8.5],
-      "greenville:paul-henry": [5.72, 5.5],
-      "greenville:cody-kester": [7.21, 7.2],
-      "springfield:mike-wooten": [10.14, 6.55],
-      "springfield:chris-queary": [9.78, 6.45],
       "columbus:chris-clark": [10.62, 8.24],
       "columbus:derek-roby": [9.18, 9.17],
-      "columbus:griffin-davis": [9.37, 9.37],
-      "columbus:stephen-hill": [9.46, 9.4],
+      "columbus:griffin-davis": [9.38, 9.37],
+      "columbus:stephen-hill": [9.46, 9.42],
+      "covington:anthony-montgomery": [8.95, 8.88],
+      "covington:cline-wirick": [9.67, 9.47],
+      "covington:dane-shelton": [9.05, 9.02],
+      "covington:joe-hueber": [9.07, 8.99],
+      "covington:kody-peters": [9.21, 9.18],
+      "covington:oliver-todd": [8.9, 8.83],
+      "dayton:brayden-mapp": [9.12, 8.83],
+      "dayton:cody-kester": [1.4, 1.25],
+      "dayton:cole-lozan": [9.33, 9.26],
+      "dayton:jeff-haney": [9.97, 8.81],
+      "dayton:tanveer-dhaliwal": [8.93, 8.5],
+      "dayton:zach-spencer": [9.79, 9.68],
+      "greenville:cody-kester": [7.22, 7.21],
+      "greenville:david-johnson": [9, 8.94],
+      "greenville:gage-wills": [8.9, 8.72],
+      "greenville:jack-eversole": [9.07, 8.47],
+      "greenville:kyle-hickman": [9.3, 9.3],
+      "greenville:paul-henry": [5.72, 5.5],
+      "greenville:seth-wogoman": [8.73, 8.5],
+      "springfield:chris-queary": [9.78, 6.46],
+      "springfield:mike-wooten": [10.14, 6.54],
     });
     const chris = techs.find((tech) => tech.id === "chris-clark");
     assert.equal(chris?.name, "Chris Clark");
@@ -12155,32 +12155,32 @@ describe("December 2 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9.4, 8.99],
-      "dayton:brayden-mapp": [9.04, 8.97],
-      "dayton:cole-lozan": [9.34, 9.23],
-      "dayton:colby-purvis": [9.05, 9.02],
-      "dayton:jeff-haney": [9.86, 9.12],
-      "dayton:tanveer-dhaliwal": [4.97, 3.57],
-      "covington:kody-peters": [9.37, 9.3],
-      "covington:anthony-montgomery": [9.19, 9.11],
-      "covington:joe-hueber": [9.06, 9.04],
-      "covington:cline-wirick": [8.78, 8.53],
-      "covington:dane-shelton": [8.99, 8.96],
-      "covington:oliver-todd": [8.64, 8.51],
-      "greenville:kyle-hickman": [9.26, 9.26],
-      "greenville:david-johnson": [9.08, 9.05],
-      "greenville:seth-wogoman": [8.9, 8.88],
-      "greenville:gage-wills": [8.88, 8.87],
-      "greenville:jack-eversole": [8.96, 8.22],
-      "greenville:cody-kester": [9, 8.96],
-      "greenville:paul-henry": [6.17, 5.81],
-      "springfield:chris-queary": [10.08, 9.64],
-      "springfield:john-spichty": [8.82, 8.05],
-      "springfield:mike-wooten": [9.31, 8.87],
-      "columbus:chris-clark": [11.16, 8.98],
-      "columbus:griffin-davis": [9.22, 9.2],
-      "columbus:derek-roby": [9.24, 9.2],
+      "columbus:chris-clark": [11.16, 8.97],
+      "columbus:derek-roby": [9.24, 9.19],
+      "columbus:griffin-davis": [9.21, 9.19],
       "columbus:stephen-hill": [9.37, 9.29],
+      "covington:anthony-montgomery": [9.19, 9.1],
+      "covington:cline-wirick": [8.78, 8.56],
+      "covington:dane-shelton": [8.98, 8.97],
+      "covington:joe-hueber": [9.06, 9.05],
+      "covington:kody-peters": [9.36, 9.3],
+      "covington:oliver-todd": [8.64, 8.51],
+      "dayton:brayden-mapp": [9.04, 8.97],
+      "dayton:colby-purvis": [9.05, 9.03],
+      "dayton:cole-lozan": [9.34, 9.21],
+      "dayton:jeff-haney": [9.86, 9.14],
+      "dayton:tanveer-dhaliwal": [4.96, 3.57],
+      "dayton:zach-spencer": [9.4, 8.99],
+      "greenville:cody-kester": [9, 8.96],
+      "greenville:david-johnson": [9.07, 9.06],
+      "greenville:gage-wills": [8.88, 8.87],
+      "greenville:jack-eversole": [8.95, 8.23],
+      "greenville:kyle-hickman": [9.26, 9.25],
+      "greenville:paul-henry": [6.17, 5.82],
+      "greenville:seth-wogoman": [8.9, 8.88],
+      "springfield:chris-queary": [10.08, 9.64],
+      "springfield:john-spichty": [8.82, 8.04],
+      "springfield:mike-wooten": [9.31, 8.86],
     });
     const chris = techs.find((tech) => tech.id === "chris-clark");
     assert.equal(chris?.name, "Chris Clark");
@@ -12499,33 +12499,33 @@ describe("December 3 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [11.33, 10.28],
-      "dayton:jeff-haney": [9.46, 8.32],
-      "dayton:colby-purvis": [9.01, 9],
-      "dayton:tanveer-dhaliwal": [9.63, 8.87],
-      "dayton:zach-spencer": [8.9, 8.88],
-      "dayton:cole-lozan": [8.79, 8.75],
-      "dayton:cody-kester": [1.08, 1.08],
-      "covington:kody-peters": [8.63, 8.63],
-      "covington:anthony-montgomery": [9.29, 9.21],
-      "covington:joe-hueber": [9.05, 9.04],
-      "covington:cline-wirick": [9.02, 8.84],
-      "covington:oliver-todd": [9.25, 9.23],
-      "covington:dane-shelton": [9.1, 8.6],
-      "greenville:david-johnson": [9.05, 8.99],
-      "greenville:jack-eversole": [9.05, 8.84],
-      "greenville:kyle-hickman": [9.08, 8.96],
-      "greenville:gage-wills": [8.94, 8.76],
-      "greenville:seth-wogoman": [9.07, 8.66],
-      "greenville:cody-kester": [8.12, 8.02],
-      "greenville:paul-henry": [5.64, 5.41],
-      "springfield:chris-queary": [9.96, 9.5],
-      "springfield:john-spichty": [9.11, 9.11],
-      "springfield:mike-wooten": [9.16, 7.3],
-      "columbus:chris-clark": [10.82, 8.69],
-      "columbus:griffin-davis": [9.39, 9.37],
+      "columbus:chris-clark": [10.82, 8.7],
       "columbus:derek-roby": [9.18, 9.16],
-      "columbus:stephen-hill": [9.48, 9.46],
+      "columbus:griffin-davis": [9.39, 9.37],
+      "columbus:stephen-hill": [9.48, 9.47],
+      "covington:anthony-montgomery": [9.29, 9.22],
+      "covington:cline-wirick": [9.01, 8.84],
+      "covington:dane-shelton": [9.1, 8.61],
+      "covington:joe-hueber": [9.05, 9.05],
+      "covington:kody-peters": [8.64, 8.62],
+      "covington:oliver-todd": [9.24, 9.23],
+      "dayton:brayden-mapp": [11.33, 10.27],
+      "dayton:cody-kester": [1.08, 1.08],
+      "dayton:colby-purvis": [9.01, 9],
+      "dayton:cole-lozan": [8.79, 8.75],
+      "dayton:jeff-haney": [9.46, 8.32],
+      "dayton:tanveer-dhaliwal": [9.63, 8.86],
+      "dayton:zach-spencer": [8.9, 8.89],
+      "greenville:cody-kester": [8.12, 8.02],
+      "greenville:david-johnson": [9.04, 9.01],
+      "greenville:gage-wills": [8.93, 8.76],
+      "greenville:jack-eversole": [9.05, 8.84],
+      "greenville:kyle-hickman": [9.08, 8.94],
+      "greenville:paul-henry": [5.64, 5.4],
+      "greenville:seth-wogoman": [9.08, 8.63],
+      "springfield:chris-queary": [9.96, 9.5],
+      "springfield:john-spichty": [9.12, 9.12],
+      "springfield:mike-wooten": [9.16, 7.31],
     });
     const brayden = techs.find((tech) => tech.id === "brayden-mapp");
     assert.equal(brayden?.name, "Brayden Mapp");
@@ -12871,39 +12871,39 @@ describe("December 4 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [9.22, 9.12],
-      "dayton:cole-lozan": [6.9, 6.85],
-      "dayton:jeff-haney": [9.53, 8.8],
-      "dayton:zach-spencer": [8.94, 8.91],
-      "dayton:colby-purvis": [7.1, 7.01],
-      "dayton:tanveer-dhaliwal": [5.06, 4.88],
-      "covington:kody-peters": [7.64, 7.35],
-      "covington:cline-wirick": [7.4, 7.22],
-      "covington:joe-hueber": [7.11, 6.96],
-      "covington:oliver-todd": [7.12, 6.82],
-      "covington:anthony-montgomery": [7.64, 7.46],
-      "covington:dane-shelton": [7.1, 6.54],
-      "covington:matthew-brookey": [7.4, 7.37],
-      "covington:nathaniel-graf": [7.55, 7.47],
-      "greenville:david-johnson": [7.44, 7.24],
-      "greenville:kyle-hickman": [7.17, 7.1],
-      "greenville:paul-henry": [6.85, 6.64],
-      "greenville:gage-wills": [6.92, 6.91],
-      "greenville:jack-eversole": [7.7, 7.47],
-      "greenville:seth-wogoman": [7.15, 6.99],
-      "greenville:cody-kester": [7.2, 6.82],
-      "springfield:mike-wooten": [7.52, 5.28],
-      "springfield:chris-queary": [7.06, 7.04],
-      "springfield:john-spichty": [6.45, 5.71],
       "columbus:chris-clark": [9.17, 6.43],
       "columbus:derek-roby": [6.86, 6.83],
-      "columbus:stephen-hill": [6.2, 6.18],
+      "columbus:stephen-hill": [6.19, 6.18],
+      "covington:anthony-montgomery": [7.63, 7.46],
+      "covington:cline-wirick": [7.4, 7.22],
+      "covington:dane-shelton": [7.1, 6.54],
+      "covington:joe-hueber": [7.11, 6.95],
+      "covington:kody-peters": [7.64, 7.35],
+      "covington:matthew-brookey": [7.4, 7.38],
+      "covington:nathaniel-graf": [7.54, 7.46],
+      "covington:oliver-todd": [7.12, 6.81],
+      "dayton:brayden-mapp": [9.22, 9.13],
+      "dayton:colby-purvis": [7.1, 7],
+      "dayton:cole-lozan": [6.9, 6.84],
+      "dayton:jeff-haney": [9.54, 8.78],
+      "dayton:tanveer-dhaliwal": [5.07, 4.88],
+      "dayton:zach-spencer": [8.94, 8.92],
+      "greenville:cody-kester": [7.19, 6.82],
+      "greenville:david-johnson": [7.45, 7.25],
+      "greenville:gage-wills": [6.92, 6.9],
+      "greenville:jack-eversole": [7.7, 7.48],
+      "greenville:kyle-hickman": [7.17, 7.1],
+      "greenville:paul-henry": [6.85, 6.64],
+      "greenville:seth-wogoman": [7.16, 6.98],
+      "springfield:chris-queary": [7.06, 7.04],
+      "springfield:john-spichty": [6.44, 5.71],
+      "springfield:mike-wooten": [7.53, 5.26],
     });
     const brayden = techs.find((tech) => tech.id === "brayden-mapp");
     assert.equal(brayden?.name, "Brayden Mapp");
     assert.equal(brayden?.shopId, "dayton");
     assert.equal(brayden?.clockedHours, 9.22);
-    assert.equal(brayden?.soHours, 9.12);
+    assert.equal(brayden?.soHours, 9.13);
     assert.equal(
       DECEMBER_4_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
       false,
@@ -13001,7 +13001,7 @@ describe("December 4 download", () => {
     assert.ok(brayden);
     const pending = countedHoursForTech(dayton, brayden, {});
     assert.equal(pending.clockedHours, 9.22);
-    assert.equal(pending.soHours, 9.12);
+    assert.equal(pending.soHours, 9.13);
     assert.equal(pending.pendingClockedHours, 0);
     assert.equal(pending.pendingSoHours, 0);
     const covington = DECEMBER_4_REPORTS.find((report) => report.shopId === "covington");
@@ -13258,13 +13258,13 @@ describe("December 5 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:chris-clark": [1.62, 1.62],
+      "covington:cline-wirick": [5.11, 5.1],
       "covington:kody-peters": [5.76, 5.76],
-      "covington:cline-wirick": [5.11, 5.09],
       "covington:matthew-brookey": [4.44, 3.91],
-      "greenville:david-johnson": [3.74, 3.73],
-      "greenville:kyle-hickman": [3.37, 3.34],
+      "dayton:chris-clark": [1.62, 1.62],
       "greenville:cody-kester": [3.54, 3.52],
+      "greenville:david-johnson": [3.74, 3.72],
+      "greenville:kyle-hickman": [3.37, 3.35],
     });
     assert.equal(
       DECEMBER_5_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -13529,31 +13529,31 @@ describe("December 7 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:jeff-haney": [10.39, 9.35],
-      "dayton:zach-spencer": [9.43, 9.44],
-      "dayton:colby-purvis": [9.05, 8.67],
-      "dayton:tanveer-dhaliwal": [4.95, 4.07],
-      "dayton:brayden-mapp": [9.1, 8.45],
+      "columbus:derek-roby": [9.1, 8.76],
+      "columbus:griffin-davis": [9.25, 9.14],
+      "columbus:stephen-hill": [9.3, 9.28],
       "covington:anthony-montgomery": [9.22, 9.16],
+      "covington:cline-wirick": [9.05, 8.84],
+      "covington:dane-shelton": [9.07, 8.99],
       "covington:joe-hueber": [9.04, 8.99],
-      "covington:nathaniel-graf": [9.04, 8.63],
-      "covington:matthew-brookey": [9.19, 8.65],
-      "covington:cline-wirick": [9.04, 8.84],
-      "covington:dane-shelton": [9.07, 8.98],
-      "covington:oliver-todd": [9.01, 9],
-      "greenville:seth-wogoman": [8.94, 8.5],
-      "greenville:kyle-hickman": [4.55, 4.54],
-      "greenville:david-johnson": [9.01, 8.98],
-      "greenville:jack-eversole": [9.1, 8.55],
-      "greenville:gage-wills": [9.04, 8.71],
+      "covington:matthew-brookey": [9.2, 8.65],
+      "covington:nathaniel-graf": [9.04, 8.64],
+      "covington:oliver-todd": [9.01, 8.99],
+      "dayton:brayden-mapp": [9.08, 8.44],
+      "dayton:colby-purvis": [9.05, 8.67],
+      "dayton:jeff-haney": [10.39, 9.34],
+      "dayton:tanveer-dhaliwal": [4.95, 4.06],
+      "dayton:zach-spencer": [9.43, 9.43],
       "greenville:cody-kester": [9.13, 9.09],
-      "greenville:paul-henry": [6.29, 3.09],
+      "greenville:david-johnson": [9.01, 8.97],
+      "greenville:gage-wills": [9.03, 8.71],
+      "greenville:jack-eversole": [9.1, 8.55],
+      "greenville:kyle-hickman": [4.55, 4.54],
+      "greenville:paul-henry": [6.28, 3.09],
+      "greenville:seth-wogoman": [8.94, 8.49],
       "springfield:chris-queary": [10.01, 9.47],
       "springfield:john-spichty": [9.02, 7.44],
       "springfield:mike-wooten": [7.73, 4.95],
-      "columbus:griffin-davis": [9.25, 9.15],
-      "columbus:derek-roby": [9.1, 8.77],
-      "columbus:stephen-hill": [9.3, 9.29],
     });
     assert.equal(
       DECEMBER_7_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -13588,10 +13588,10 @@ describe("December 7 download", () => {
     );
     const gage = greenville?.technicians.find((tech) => tech.id === "gage-wills");
     assert.ok(gage);
-    assert.equal(gage.clockedHours, 9.04);
+    assert.equal(gage.clockedHours, 9.03);
     assert.equal(gage.soHours, 8.71);
     assert.deepEqual(countedHoursForTech(greenville!, gage, {}), {
-      clockedHours: 9.04,
+      clockedHours: 9.03,
       soHours: 8.71,
       pendingClockedHours: 0,
       pendingSoHours: 0,
@@ -13824,32 +13824,32 @@ describe("December 8 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:stephen-hill": [10.88, 8.07],
-      "dayton:zach-spencer": [9.13, 8.63],
-      "dayton:brayden-mapp": [9.25, 9.18],
-      "dayton:jeff-haney": [10.64, 10.08],
-      "dayton:tanveer-dhaliwal": [8.98, 8.61],
-      "dayton:colby-purvis": [9.14, 9.13],
-      "covington:kody-peters": [9.15, 9.1],
-      "covington:anthony-montgomery": [9.37, 9.36],
-      "covington:joe-hueber": [9.05, 9.04],
-      "covington:cline-wirick": [9.02, 9.01],
-      "covington:nathaniel-graf": [9.07, 9.04],
-      "covington:matthew-brookey": [9.07, 9.06],
-      "covington:oliver-todd": [9.16, 9.16],
-      "covington:dane-shelton": [5.53, 5.51],
-      "greenville:david-johnson": [9.02, 8.98],
-      "greenville:gage-wills": [8.97, 8.72],
-      "greenville:cody-kester": [9.11, 8.7],
-      "greenville:jack-eversole": [8.9, 8.41],
-      "greenville:seth-wogoman": [8.77, 8.61],
-      "greenville:paul-henry": [6.33, 6.3],
-      "springfield:chris-queary": [9.67, 9.22],
-      "springfield:mike-wooten": [9.08, 7.31],
-      "springfield:john-spichty": [5.04, 4.07],
       "columbus:chris-clark": [11.74, 9.19],
-      "columbus:derek-roby": [9.36, 9.32],
-      "columbus:griffin-davis": [8.78, 8.76],
+      "columbus:derek-roby": [9.36, 9.34],
+      "columbus:griffin-davis": [8.78, 8.75],
+      "covington:anthony-montgomery": [9.37, 9.36],
+      "covington:cline-wirick": [9.02, 9],
+      "covington:dane-shelton": [5.53, 5.52],
+      "covington:joe-hueber": [9.05, 9.03],
+      "covington:kody-peters": [9.15, 9.1],
+      "covington:matthew-brookey": [9.07, 9.05],
+      "covington:nathaniel-graf": [9.07, 9.04],
+      "covington:oliver-todd": [9.16, 9.16],
+      "dayton:brayden-mapp": [9.25, 9.17],
+      "dayton:colby-purvis": [9.14, 9.13],
+      "dayton:jeff-haney": [10.64, 10.06],
+      "dayton:stephen-hill": [10.89, 8.05],
+      "dayton:tanveer-dhaliwal": [8.98, 8.6],
+      "dayton:zach-spencer": [9.12, 8.64],
+      "greenville:cody-kester": [9.11, 8.71],
+      "greenville:david-johnson": [9.02, 8.99],
+      "greenville:gage-wills": [8.97, 8.72],
+      "greenville:jack-eversole": [8.91, 8.42],
+      "greenville:paul-henry": [6.33, 6.3],
+      "greenville:seth-wogoman": [8.77, 8.61],
+      "springfield:chris-queary": [9.66, 9.21],
+      "springfield:john-spichty": [5.04, 4.06],
+      "springfield:mike-wooten": [9.08, 7.32],
     });
     assert.equal(
       DECEMBER_8_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -14147,33 +14147,33 @@ describe("December 9 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:chris-clark": [9.7, 8.64],
-      "dayton:zach-spencer": [9.08, 9.02],
-      "dayton:brayden-mapp": [9.15, 9.08],
-      "dayton:colby-purvis": [9.01, 9.01],
-      "dayton:tanveer-dhaliwal": [4.96, 4.93],
-      "dayton:jeff-haney": [9.7, 7.45],
-      "covington:anthony-montgomery": [9.17, 9.14],
-      "covington:joe-hueber": [9.03, 8.98],
-      "covington:cline-wirick": [9.05, 8.91],
-      "covington:matthew-brookey": [9.07, 8.91],
-      "covington:dane-shelton": [9.25, 8.88],
-      "covington:nathaniel-graf": [9.04, 8.98],
-      "covington:oliver-todd": [8.94, 8.9],
-      "covington:kody-peters": [8.67, 8.6],
-      "greenville:kyle-hickman": [8.62, 7.42],
-      "greenville:jack-eversole": [9.07, 8.56],
-      "greenville:seth-wogoman": [8.51, 7.24],
-      "greenville:david-johnson": [9.78, 9.72],
-      "greenville:gage-wills": [9.13, 8.95],
-      "greenville:cody-kester": [8.24, 8.15],
-      "greenville:paul-henry": [6.8, 6.76],
-      "springfield:mike-wooten": [9.26, 7.71],
-      "springfield:chris-queary": [9.63, 8.49],
-      "springfield:john-spichty": [7.17, 7.17],
+      "columbus:derek-roby": [9.01, 9.01],
       "columbus:griffin-davis": [9.57, 9.53],
-      "columbus:derek-roby": [9.02, 9.01],
-      "columbus:stephen-hill": [9.1, 8.99],
+      "columbus:stephen-hill": [9.1, 9],
+      "covington:anthony-montgomery": [9.17, 9.14],
+      "covington:cline-wirick": [9.05, 8.91],
+      "covington:dane-shelton": [9.26, 8.88],
+      "covington:joe-hueber": [9.04, 8.98],
+      "covington:kody-peters": [8.67, 8.59],
+      "covington:matthew-brookey": [9.07, 8.9],
+      "covington:nathaniel-graf": [9.03, 9],
+      "covington:oliver-todd": [8.94, 8.89],
+      "dayton:brayden-mapp": [9.15, 9.08],
+      "dayton:chris-clark": [9.69, 8.63],
+      "dayton:colby-purvis": [9.01, 9],
+      "dayton:jeff-haney": [9.7, 7.44],
+      "dayton:tanveer-dhaliwal": [4.96, 4.93],
+      "dayton:zach-spencer": [9.08, 9.01],
+      "greenville:cody-kester": [8.24, 8.15],
+      "greenville:david-johnson": [9.79, 9.72],
+      "greenville:gage-wills": [9.12, 8.95],
+      "greenville:jack-eversole": [9.06, 8.56],
+      "greenville:kyle-hickman": [8.62, 7.41],
+      "greenville:paul-henry": [6.8, 6.76],
+      "greenville:seth-wogoman": [8.5, 7.23],
+      "springfield:chris-queary": [9.63, 8.51],
+      "springfield:john-spichty": [7.17, 7.17],
+      "springfield:mike-wooten": [9.26, 7.71],
     });
     assert.equal(
       DECEMBER_9_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -14464,31 +14464,31 @@ describe("December 10 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:brayden-mapp": [9.07, 9.04],
-      "dayton:colby-purvis": [9.04, 8.78],
-      "dayton:jeff-haney": [8.96, 7.01],
-      "dayton:tanveer-dhaliwal": [9, 8.15],
-      "dayton:chris-clark": [10.47, 9.68],
-      "dayton:zach-spencer": [8.78, 8.64],
-      "covington:anthony-montgomery": [9.08, 9.02],
-      "covington:dane-shelton": [9.08, 8.34],
-      "covington:joe-hueber": [9.02, 8.95],
-      "covington:matthew-brookey": [9.15, 9.15],
-      "covington:kody-peters": [9.08, 9.06],
-      "covington:cline-wirick": [9.06, 8.62],
-      "covington:oliver-todd": [8.89, 8.59],
-      "covington:nathaniel-graf": [8.98, 8.95],
-      "greenville:david-johnson": [9.11, 8.76],
-      "greenville:seth-wogoman": [9.23, 8.97],
-      "greenville:gage-wills": [9.05, 8.78],
-      "greenville:kyle-hickman": [9.04, 8.77],
-      "greenville:cody-kester": [8.94, 8.79],
-      "greenville:paul-henry": [6.39, 6.32],
-      "springfield:chris-queary": [7.44, 6.57],
-      "springfield:john-spichty": [9.68, 1.57],
+      "columbus:derek-roby": [9.31, 9.23],
       "columbus:griffin-davis": [9.08, 9],
-      "columbus:derek-roby": [9.31, 9.22],
-      "columbus:stephen-hill": [9.1, 9.05],
+      "columbus:stephen-hill": [9.09, 9.04],
+      "covington:anthony-montgomery": [9.08, 9.02],
+      "covington:cline-wirick": [9.06, 8.63],
+      "covington:dane-shelton": [9.08, 8.36],
+      "covington:joe-hueber": [9.02, 8.95],
+      "covington:kody-peters": [9.08, 9.05],
+      "covington:matthew-brookey": [9.15, 9.15],
+      "covington:nathaniel-graf": [8.98, 8.96],
+      "covington:oliver-todd": [8.89, 8.59],
+      "dayton:brayden-mapp": [9.07, 9.04],
+      "dayton:chris-clark": [10.47, 9.7],
+      "dayton:colby-purvis": [9.05, 8.79],
+      "dayton:jeff-haney": [8.96, 7],
+      "dayton:tanveer-dhaliwal": [8.99, 8.13],
+      "dayton:zach-spencer": [8.77, 8.64],
+      "greenville:cody-kester": [8.94, 8.79],
+      "greenville:david-johnson": [9.11, 8.78],
+      "greenville:gage-wills": [9.05, 8.76],
+      "greenville:kyle-hickman": [9.04, 8.77],
+      "greenville:paul-henry": [6.39, 6.32],
+      "greenville:seth-wogoman": [9.24, 8.97],
+      "springfield:chris-queary": [7.43, 6.57],
+      "springfield:john-spichty": [9.69, 1.57],
     });
     assert.equal(
       DECEMBER_10_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -14791,30 +14791,30 @@ describe("December 11 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9.12, 8.77],
-      "dayton:chris-clark": [8.21, 7.11],
+      "columbus:derek-roby": [9.17, 8.8],
+      "columbus:griffin-davis": [8.74, 8.61],
+      "columbus:stephen-hill": [9.21, 9.2],
+      "covington:anthony-montgomery": [9.32, 9.16],
+      "covington:cline-wirick": [9.05, 8.48],
+      "covington:dane-shelton": [9.11, 8.51],
+      "covington:joe-hueber": [9.04, 8.63],
+      "covington:kody-peters": [9.02, 8.78],
+      "covington:oliver-todd": [9.1, 8.74],
       "dayton:brayden-mapp": [9.99, 9.11],
+      "dayton:chris-clark": [8.2, 7.09],
       "dayton:colby-purvis": [9.19, 9.17],
       "dayton:jeff-haney": [10.3, 9.16],
       "dayton:tanveer-dhaliwal": [5.1, 5.1],
-      "covington:kody-peters": [9.02, 8.79],
-      "covington:oliver-todd": [9.1, 8.73],
-      "covington:cline-wirick": [9.06, 8.48],
-      "covington:joe-hueber": [9.03, 8.62],
-      "covington:dane-shelton": [9.11, 8.52],
-      "covington:anthony-montgomery": [9.32, 9.16],
-      "greenville:paul-henry": [9.56, 9.55],
-      "greenville:kyle-hickman": [8.63, 8.59],
-      "greenville:david-johnson": [9.01, 8.85],
-      "greenville:gage-wills": [8.79, 8.75],
-      "greenville:cody-kester": [8.85, 8.57],
+      "dayton:zach-spencer": [9.12, 8.76],
+      "greenville:cody-kester": [8.85, 8.56],
+      "greenville:david-johnson": [9.02, 8.85],
+      "greenville:gage-wills": [8.79, 8.74],
+      "greenville:kyle-hickman": [8.63, 8.57],
+      "greenville:paul-henry": [9.56, 9.54],
       "greenville:seth-wogoman": [9.14, 9.09],
-      "springfield:mike-wooten": [9.61, 9.45],
       "springfield:chris-queary": [9.59, 9.4],
-      "springfield:john-spichty": [6.65, 6.56],
-      "columbus:griffin-davis": [8.74, 8.62],
-      "columbus:derek-roby": [9.17, 8.81],
-      "columbus:stephen-hill": [9.21, 9.2],
+      "springfield:john-spichty": [6.66, 6.57],
+      "springfield:mike-wooten": [9.61, 9.45],
     });
     assert.equal(
       DECEMBER_11_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -15103,7 +15103,7 @@ describe("December 12 download", () => {
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
       "covington:joe-hueber": [1.48, 1.45],
-      "covington:kody-peters": [3.81, 3.79],
+      "covington:kody-peters": [3.81, 3.8],
       "covington:oliver-todd": [1.53, 1.36],
     });
     assert.equal(
@@ -15331,7 +15331,7 @@ describe("December 14 download", () => {
     );
     assert.deepEqual(
       techs.filter((tech) => tech.soHours > tech.clockedHours).map((tech) => `${tech.shopId}:${tech.id}`),
-      ["dayton:brayden-mapp"],
+      [],
     );
     assert.deepEqual(
       techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
@@ -15358,28 +15358,28 @@ describe("December 14 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:cole-lozan": [10.24, 10.21],
-      "dayton:brayden-mapp": [9.15, 9.16],
-      "dayton:colby-purvis": [9.1, 9.1],
-      "dayton:tanveer-dhaliwal": [9.02, 8.57],
-      "dayton:chris-clark": [8.85, 7.53],
-      "dayton:zach-spencer": [8.88, 8.86],
-      "covington:joe-hueber": [9.25, 8.53],
-      "covington:cline-wirick": [9.13, 8.89],
-      "covington:anthony-montgomery": [9.14, 9.13],
-      "covington:dane-shelton": [9.06, 8.52],
-      "covington:oliver-todd": [9.05, 8.99],
-      "greenville:seth-wogoman": [8.92, 8.92],
-      "greenville:kyle-hickman": [9.32, 8.76],
-      "greenville:gage-wills": [9.23, 8.97],
-      "greenville:cody-kester": [9.03, 9.03],
-      "greenville:paul-henry": [6.12, 5.88],
-      "springfield:chris-queary": [9.7, 9.18],
-      "springfield:mike-wooten": [8.33, 7.31],
-      "springfield:john-spichty": [9.49, 9.33],
-      "columbus:griffin-davis": [9.04, 8.99],
       "columbus:derek-roby": [9.28, 9.28],
-      "columbus:stephen-hill": [9.28, 9.26],
+      "columbus:griffin-davis": [9.03, 9],
+      "columbus:stephen-hill": [9.29, 9.26],
+      "covington:anthony-montgomery": [9.14, 9.14],
+      "covington:cline-wirick": [9.13, 8.89],
+      "covington:dane-shelton": [9.06, 8.52],
+      "covington:joe-hueber": [9.24, 8.53],
+      "covington:oliver-todd": [9.05, 8.98],
+      "dayton:brayden-mapp": [9.16, 9.14],
+      "dayton:chris-clark": [8.86, 7.54],
+      "dayton:colby-purvis": [9.1, 9.1],
+      "dayton:cole-lozan": [10.24, 10.22],
+      "dayton:tanveer-dhaliwal": [9.02, 8.56],
+      "dayton:zach-spencer": [8.88, 8.87],
+      "greenville:cody-kester": [9.04, 9.03],
+      "greenville:gage-wills": [9.23, 8.96],
+      "greenville:kyle-hickman": [9.32, 8.76],
+      "greenville:paul-henry": [6.12, 5.86],
+      "greenville:seth-wogoman": [8.92, 8.91],
+      "springfield:chris-queary": [9.7, 9.18],
+      "springfield:john-spichty": [9.49, 9.33],
+      "springfield:mike-wooten": [8.33, 7.3],
     });
     assert.equal(
       DECEMBER_14_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -15665,7 +15665,7 @@ describe("December 15 download", () => {
     );
     assert.deepEqual(
       techs.filter((tech) => tech.soHours > tech.clockedHours).map((tech) => `${tech.shopId}:${tech.id}`),
-      ["greenville:seth-wogoman", "columbus:derek-roby"],
+      [],
     );
     assert.deepEqual(
       techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
@@ -15692,36 +15692,36 @@ describe("December 15 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9, 8.84],
-      "dayton:cole-lozan": [10.16, 10.12],
-      "dayton:parker-helton": [9.17, 9.15],
-      "dayton:brayden-mapp": [9.21, 8.97],
-      "dayton:tanveer-dhaliwal": [9.19, 9.17],
-      "dayton:colby-purvis": [9.16, 9.13],
-      "dayton:jeff-haney": [9.69, 8.07],
-      "dayton:chris-clark": [9.11, 8.02],
-      "dayton:andrew-stoner": [14.93, 3.99],
-      "covington:kody-peters": [9.05, 8.95],
+      "columbus:derek-roby": [9.31, 9.31],
+      "columbus:griffin-davis": [9.15, 9.04],
+      "columbus:stephen-hill": [9.3, 9.29],
+      "covington:anthony-montgomery": [9.15, 9.12],
+      "covington:cline-wirick": [8.97, 8.9],
       "covington:dane-shelton": [9.32, 8.71],
       "covington:joe-hueber": [9.06, 9.03],
-      "covington:anthony-montgomery": [9.16, 9.12],
-      "covington:cline-wirick": [8.97, 8.89],
-      "covington:matthew-brookey": [9.02, 9.01],
-      "covington:oliver-todd": [9.06, 9.05],
-      "covington:nathaniel-graf": [5.21, 5.18],
-      "greenville:gage-wills": [8.93, 8.88],
-      "greenville:kyle-hickman": [9.14, 9.13],
-      "greenville:jack-eversole": [9.07, 8.7],
+      "covington:kody-peters": [9.06, 8.94],
+      "covington:matthew-brookey": [9.02, 9.02],
+      "covington:nathaniel-graf": [5.21, 5.19],
+      "covington:oliver-todd": [9.06, 9.04],
+      "dayton:andrew-stoner": [14.93, 3.99],
+      "dayton:brayden-mapp": [9.22, 8.95],
+      "dayton:chris-clark": [9.11, 8.02],
+      "dayton:colby-purvis": [9.16, 9.13],
+      "dayton:cole-lozan": [10.16, 10.12],
+      "dayton:jeff-haney": [9.7, 8.09],
+      "dayton:parker-helton": [9.17, 9.15],
+      "dayton:tanveer-dhaliwal": [9.19, 9.16],
+      "dayton:zach-spencer": [9, 8.84],
+      "greenville:cody-kester": [8.6, 8.49],
       "greenville:david-johnson": [8.94, 8.93],
-      "greenville:seth-wogoman": [8.82, 8.83],
-      "greenville:cody-kester": [8.6, 8.5],
+      "greenville:gage-wills": [8.92, 8.9],
+      "greenville:jack-eversole": [9.07, 8.69],
+      "greenville:kyle-hickman": [9.14, 9.13],
       "greenville:paul-henry": [5.68, 5.06],
+      "greenville:seth-wogoman": [8.82, 8.82],
+      "springfield:chris-queary": [9.57, 8.12],
       "springfield:john-spichty": [8.13, 6.83],
       "springfield:mike-wooten": [9.04, 6.73],
-      "springfield:chris-queary": [9.58, 8.13],
-      "columbus:griffin-davis": [9.15, 9.04],
-      "columbus:derek-roby": [9.31, 9.32],
-      "columbus:stephen-hill": [9.29, 9.28],
     });
     assert.equal(
       DECEMBER_15_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -16023,7 +16023,7 @@ describe("December 16 download", () => {
     );
     assert.deepEqual(
       techs.filter((tech) => tech.soHours > tech.clockedHours).map((tech) => `${tech.shopId}:${tech.id}`),
-      ["greenville:kyle-hickman"],
+      [],
     );
     assert.deepEqual(
       techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
@@ -16050,32 +16050,32 @@ describe("December 16 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9.6, 9.58],
-      "dayton:cole-lozan": [9.4, 9.35],
-      "dayton:brayden-mapp": [9.05, 9.02],
-      "dayton:colby-purvis": [9.19, 9.19],
-      "dayton:chris-clark": [9.16, 8.25],
-      "dayton:tanveer-dhaliwal": [9.06, 9.05],
-      "dayton:jeff-haney": [9.31, 7.91],
-      "covington:kody-peters": [5.05, 5.04],
-      "covington:cline-wirick": [8.97, 7.9],
-      "covington:joe-hueber": [9.09, 9.08],
-      "covington:anthony-montgomery": [9.22, 9.22],
-      "covington:dane-shelton": [9.02, 8.98],
+      "columbus:derek-roby": [9.34, 9.32],
+      "columbus:griffin-davis": [10.91, 10.71],
+      "columbus:stephen-hill": [10.37, 10.36],
+      "covington:anthony-montgomery": [9.23, 9.22],
+      "covington:cline-wirick": [8.97, 7.89],
+      "covington:dane-shelton": [9.01, 8.97],
+      "covington:joe-hueber": [9.09, 9.07],
+      "covington:kody-peters": [5.05, 5.03],
       "covington:oliver-todd": [8.96, 8.93],
-      "greenville:kyle-hickman": [8.66, 8.67],
-      "greenville:david-johnson": [8.98, 8.95],
+      "dayton:brayden-mapp": [9.04, 9.02],
+      "dayton:chris-clark": [9.17, 8.26],
+      "dayton:colby-purvis": [9.19, 9.19],
+      "dayton:cole-lozan": [9.4, 9.35],
+      "dayton:jeff-haney": [9.32, 7.9],
+      "dayton:tanveer-dhaliwal": [9.07, 9.04],
+      "dayton:zach-spencer": [9.61, 9.59],
       "greenville:cody-kester": [9.14, 9.12],
-      "greenville:jack-eversole": [8.97, 8.9],
-      "greenville:seth-wogoman": [8.81, 8.78],
-      "greenville:gage-wills": [7.06, 7.01],
-      "greenville:paul-henry": [5.88, 4.53],
-      "springfield:mike-wooten": [8.98, 6.1],
-      "springfield:chris-queary": [9.79, 9.6],
-      "springfield:john-spichty": [6.28, 4.62],
-      "columbus:griffin-davis": [10.91, 10.7],
-      "columbus:stephen-hill": [10.37, 10.37],
-      "columbus:derek-roby": [9.34, 9.33],
+      "greenville:david-johnson": [8.98, 8.96],
+      "greenville:gage-wills": [7.06, 7.02],
+      "greenville:jack-eversole": [8.97, 8.91],
+      "greenville:kyle-hickman": [8.66, 8.66],
+      "greenville:paul-henry": [5.86, 4.52],
+      "greenville:seth-wogoman": [8.82, 8.78],
+      "springfield:chris-queary": [9.79, 9.59],
+      "springfield:john-spichty": [6.28, 4.63],
+      "springfield:mike-wooten": [8.98, 6.09],
     });
     assert.equal(
       DECEMBER_16_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -16414,35 +16414,35 @@ describe("December 17 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9.26, 9.05],
-      "dayton:parker-helton": [9.21, 9.2],
-      "dayton:brayden-mapp": [9.22, 9.2],
-      "dayton:colby-purvis": [9.12, 9.11],
-      "dayton:chris-clark": [10.06, 8.91],
-      "dayton:cole-lozan": [9.35, 9.29],
-      "dayton:andrew-stoner": [8.98, 8.04],
-      "dayton:tanveer-dhaliwal": [9.66, 9.3],
-      "dayton:jeff-haney": [9.47, 7.81],
-      "covington:anthony-montgomery": [9.24, 9.24],
-      "covington:joe-hueber": [9.17, 8.85],
-      "covington:matthew-brookey": [9.08, 8.25],
-      "covington:dane-shelton": [9.08, 9.04],
-      "covington:oliver-todd": [9.19, 8.72],
-      "covington:cline-wirick": [9.12, 9.05],
-      "covington:nathaniel-graf": [9.29, 9.28],
-      "greenville:kyle-hickman": [8.5, 8.17],
-      "greenville:david-johnson": [8.99, 8.76],
-      "greenville:seth-wogoman": [8.84, 8.36],
-      "greenville:jack-eversole": [9.03, 8.7],
-      "greenville:gage-wills": [8.9, 8.76],
-      "greenville:cody-kester": [8.91, 8.82],
-      "greenville:paul-henry": [5.98, 5.97],
-      "springfield:chris-queary": [9.7, 8.8],
-      "springfield:mike-wooten": [9.1, 8.35],
-      "springfield:john-spichty": [4.83, 4.82],
+      "columbus:derek-roby": [9.24, 9.23],
       "columbus:griffin-davis": [9.48, 9.4],
-      "columbus:derek-roby": [9.25, 9.24],
       "columbus:stephen-hill": [9.66, 9.66],
+      "covington:anthony-montgomery": [9.24, 9.24],
+      "covington:cline-wirick": [9.11, 9.06],
+      "covington:dane-shelton": [9.07, 9.02],
+      "covington:joe-hueber": [9.18, 8.86],
+      "covington:matthew-brookey": [9.08, 8.25],
+      "covington:nathaniel-graf": [9.29, 9.28],
+      "covington:oliver-todd": [9.19, 8.68],
+      "dayton:andrew-stoner": [8.98, 8.05],
+      "dayton:brayden-mapp": [9.22, 9.2],
+      "dayton:chris-clark": [10.06, 8.92],
+      "dayton:colby-purvis": [9.12, 9.12],
+      "dayton:cole-lozan": [9.35, 9.3],
+      "dayton:jeff-haney": [9.48, 7.81],
+      "dayton:parker-helton": [9.21, 9.2],
+      "dayton:tanveer-dhaliwal": [9.66, 9.29],
+      "dayton:zach-spencer": [9.26, 9.04],
+      "greenville:cody-kester": [8.92, 8.85],
+      "greenville:david-johnson": [8.99, 8.76],
+      "greenville:gage-wills": [8.89, 8.76],
+      "greenville:jack-eversole": [9.03, 8.69],
+      "greenville:kyle-hickman": [8.5, 8.15],
+      "greenville:paul-henry": [5.99, 5.97],
+      "greenville:seth-wogoman": [8.84, 8.36],
+      "springfield:chris-queary": [9.7, 8.8],
+      "springfield:john-spichty": [4.83, 4.82],
+      "springfield:mike-wooten": [9.1, 8.35],
     });
     assert.equal(
       DECEMBER_17_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -16783,7 +16783,7 @@ describe("December 18 download", () => {
     );
     assert.deepEqual(
       techs.filter((tech) => tech.soHours > tech.clockedHours).map((tech) => `${tech.shopId}:${tech.id}`),
-      ["dayton:colby-purvis"],
+      [],
     );
     assert.deepEqual(
       techs.filter((tech) => tech.foreignCoveredHours != null).map((tech) => tech.id),
@@ -16810,36 +16810,36 @@ describe("December 18 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9.24, 9.15],
-      "dayton:parker-helton": [8.37, 8.28],
-      "dayton:brayden-mapp": [7.97, 7.9],
-      "dayton:cole-lozan": [8.91, 8.86],
-      "dayton:jeff-haney": [9.31, 6.82],
-      "dayton:colby-purvis": [9, 9.01],
-      "dayton:tanveer-dhaliwal": [8.94, 7.38],
-      "dayton:andrew-stoner": [8.96, 5.75],
-      "dayton:chris-clark": [10.07, 8.37],
-      "covington:matthew-brookey": [9.08, 8.57],
-      "covington:joe-hueber": [9.07, 8.9],
-      "covington:kody-peters": [9.11, 8.9],
-      "covington:cline-wirick": [9.02, 8.49],
-      "covington:anthony-montgomery": [9.2, 9.04],
-      "covington:nathaniel-graf": [9.05, 9.03],
-      "covington:oliver-todd": [9.08, 8.7],
-      "covington:dane-shelton": [10.34, 10.32],
-      "greenville:david-johnson": [9.22, 9.09],
-      "greenville:paul-henry": [9.15, 3.89],
-      "greenville:kyle-hickman": [8.97, 8.9],
-      "greenville:jack-eversole": [9.23, 9.23],
-      "greenville:gage-wills": [8.99, 8.26],
-      "greenville:seth-wogoman": [8.7, 8.69],
-      "greenville:cody-kester": [9.04, 9.04],
-      "springfield:mike-wooten": [6.5, 4.14],
-      "springfield:chris-queary": [5.54, 3.19],
-      "springfield:john-spichty": [7.13, 6.58],
-      "columbus:derek-roby": [8.6, 8.55],
-      "columbus:griffin-davis": [8.45, 8.43],
+      "columbus:derek-roby": [8.6, 8.56],
+      "columbus:griffin-davis": [8.44, 8.43],
       "columbus:stephen-hill": [8.8, 8.6],
+      "covington:anthony-montgomery": [9.2, 9.05],
+      "covington:cline-wirick": [9.02, 8.48],
+      "covington:dane-shelton": [10.34, 10.31],
+      "covington:joe-hueber": [9.06, 8.92],
+      "covington:kody-peters": [9.12, 8.88],
+      "covington:matthew-brookey": [9.08, 8.58],
+      "covington:nathaniel-graf": [9.04, 9.04],
+      "covington:oliver-todd": [9.08, 8.7],
+      "dayton:andrew-stoner": [8.96, 5.75],
+      "dayton:brayden-mapp": [7.98, 7.91],
+      "dayton:chris-clark": [10.06, 8.36],
+      "dayton:colby-purvis": [9, 8.99],
+      "dayton:cole-lozan": [8.9, 8.85],
+      "dayton:jeff-haney": [9.31, 6.83],
+      "dayton:parker-helton": [8.37, 8.29],
+      "dayton:tanveer-dhaliwal": [8.94, 7.38],
+      "dayton:zach-spencer": [9.24, 9.15],
+      "greenville:cody-kester": [9.04, 9.04],
+      "greenville:david-johnson": [9.22, 9.09],
+      "greenville:gage-wills": [8.98, 8.27],
+      "greenville:jack-eversole": [9.23, 9.23],
+      "greenville:kyle-hickman": [8.98, 8.92],
+      "greenville:paul-henry": [9.15, 3.89],
+      "greenville:seth-wogoman": [8.7, 8.69],
+      "springfield:chris-queary": [5.54, 3.19],
+      "springfield:john-spichty": [7.15, 6.58],
+      "springfield:mike-wooten": [6.51, 4.14],
     });
     assert.equal(
       DECEMBER_18_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -17222,11 +17222,11 @@ describe("December 19 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "covington:kody-peters": [7.11, 6.63],
-      "covington:nathaniel-graf": [5.55, 5.54],
-      "covington:dane-shelton": [6.67, 6.65],
-      "greenville:jack-eversole": [2.66, 2.41],
+      "covington:dane-shelton": [6.67, 6.66],
+      "covington:kody-peters": [7.11, 6.62],
+      "covington:nathaniel-graf": [5.55, 5.53],
       "greenville:gage-wills": [2.77, 2.75],
+      "greenville:jack-eversole": [2.66, 2.41],
     });
     assert.equal(
       DECEMBER_19_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -17513,35 +17513,35 @@ describe("December 21 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:cole-lozan": [10.04, 10.03],
-      "dayton:brayden-mapp": [9.26, 9.03],
-      "dayton:parker-helton": [9.09, 6.77],
-      "dayton:zach-spencer": [9.15, 8.92],
-      "dayton:chris-clark": [8.58, 7.16],
-      "dayton:andrew-stoner": [11.74, 10.57],
-      "dayton:tanveer-dhaliwal": [9.11, 8.61],
-      "dayton:colby-purvis": [9.05, 9.01],
-      "dayton:jeff-haney": [9.73, 8.94],
-      "covington:joe-hueber": [9.09, 9.04],
-      "covington:cline-wirick": [9.05, 8.98],
-      "covington:anthony-montgomery": [9.32, 9.23],
-      "covington:matthew-brookey": [9.09, 8.5],
-      "covington:dane-shelton": [9.03, 8.64],
-      "covington:oliver-todd": [8.98, 8.39],
+      "columbus:derek-roby": [9.28, 9.27],
+      "columbus:finn-todd": [0.02, 0.01],
+      "columbus:griffin-davis": [9.08, 9.07],
+      "columbus:stephen-hill": [9.32, 9.29],
+      "covington:anthony-montgomery": [9.32, 9.24],
+      "covington:cline-wirick": [9.05, 8.99],
+      "covington:dane-shelton": [9.03, 8.62],
+      "covington:joe-hueber": [9.09, 9.06],
+      "covington:matthew-brookey": [9.1, 8.49],
       "covington:nathaniel-graf": [7.43, 7.29],
-      "greenville:kyle-hickman": [9.04, 8.92],
-      "greenville:david-johnson": [8.94, 8.92],
-      "greenville:gage-wills": [8.93, 8.8],
-      "greenville:jack-eversole": [8.94, 8.87],
+      "covington:oliver-todd": [8.98, 8.39],
+      "dayton:andrew-stoner": [11.74, 10.57],
+      "dayton:brayden-mapp": [9.26, 9.04],
+      "dayton:chris-clark": [8.58, 7.16],
+      "dayton:colby-purvis": [9.05, 9.02],
+      "dayton:cole-lozan": [10.04, 10.03],
+      "dayton:jeff-haney": [9.73, 8.94],
+      "dayton:parker-helton": [9.09, 6.77],
+      "dayton:tanveer-dhaliwal": [9.12, 8.58],
+      "dayton:zach-spencer": [9.15, 8.92],
       "greenville:cody-kester": [8.66, 8.64],
+      "greenville:david-johnson": [8.94, 8.92],
+      "greenville:gage-wills": [8.94, 8.82],
+      "greenville:jack-eversole": [8.93, 8.89],
+      "greenville:kyle-hickman": [9.04, 8.92],
+      "greenville:paul-henry": [5.92, 5.57],
       "greenville:seth-wogoman": [7.69, 7.62],
-      "greenville:paul-henry": [5.92, 5.56],
       "springfield:john-spichty": [8.61, 8.61],
       "springfield:mike-wooten": [7.2, 6.85],
-      "columbus:derek-roby": [9.28, 9.27],
-      "columbus:griffin-davis": [9.07, 9.07],
-      "columbus:stephen-hill": [9.32, 9.3],
-      "columbus:finn-todd": [0.02, 0.01],
     });
     assert.equal(
       DECEMBER_21_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -17826,36 +17826,36 @@ describe("December 22 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:cole-lozan": [9.35, 9.22],
-      "dayton:zach-spencer": [9.46, 9.01],
-      "dayton:chris-clark": [9.91, 8.87],
-      "dayton:brayden-mapp": [8.97, 8.94],
-      "dayton:parker-helton": [9.06, 9.06],
-      "dayton:colby-purvis": [9.12, 9.11],
-      "dayton:andrew-stoner": [9.39, 6.88],
-      "dayton:jeff-haney": [10.7, 9.27],
-      "dayton:tanveer-dhaliwal": [8.85, 8.31],
-      "covington:kody-peters": [7.35, 7.1],
-      "covington:joe-hueber": [9.04, 9.03],
+      "columbus:derek-roby": [9.24, 9.21],
+      "columbus:griffin-davis": [8.81, 8.63],
+      "columbus:stephen-hill": [9.68, 9.6],
+      "covington:anthony-montgomery": [9.09, 9.03],
       "covington:cline-wirick": [9.01, 8.98],
-      "covington:anthony-montgomery": [9.09, 9.04],
-      "covington:dane-shelton": [8.94, 8.78],
+      "covington:dane-shelton": [8.94, 8.77],
+      "covington:joe-hueber": [9.04, 9.03],
+      "covington:kody-peters": [7.35, 7.09],
       "covington:matthew-brookey": [9.05, 8.55],
-      "covington:nathaniel-graf": [8.98, 8.66],
-      "covington:oliver-todd": [8.78, 7.98],
-      "greenville:david-johnson": [9.28, 9.21],
-      "greenville:kyle-hickman": [6.27, 6.26],
+      "covington:nathaniel-graf": [8.97, 8.64],
+      "covington:oliver-todd": [8.79, 7.99],
+      "dayton:andrew-stoner": [9.39, 6.88],
+      "dayton:brayden-mapp": [8.97, 8.94],
+      "dayton:chris-clark": [9.92, 8.86],
+      "dayton:colby-purvis": [9.12, 9.11],
+      "dayton:cole-lozan": [9.35, 9.21],
+      "dayton:jeff-haney": [10.7, 9.27],
+      "dayton:parker-helton": [9.07, 9.06],
+      "dayton:tanveer-dhaliwal": [8.86, 8.32],
+      "dayton:zach-spencer": [9.47, 9.02],
+      "greenville:cody-kester": [8.79, 8.78],
+      "greenville:david-johnson": [9.28, 9.2],
+      "greenville:gage-wills": [8.92, 8.43],
       "greenville:jack-eversole": [8.99, 8.82],
-      "greenville:gage-wills": [8.92, 8.42],
-      "greenville:seth-wogoman": [8.87, 8.63],
-      "greenville:cody-kester": [8.79, 8.77],
-      "greenville:paul-henry": [7.65, 7.46],
-      "springfield:mike-wooten": [9, 5.57],
+      "greenville:kyle-hickman": [6.26, 6.26],
+      "greenville:paul-henry": [7.65, 7.45],
+      "greenville:seth-wogoman": [8.86, 8.65],
       "springfield:chris-queary": [10.08, 9.67],
-      "springfield:john-spichty": [6.79, 5.18],
-      "columbus:derek-roby": [9.24, 9.22],
-      "columbus:stephen-hill": [9.67, 9.61],
-      "columbus:griffin-davis": [8.81, 8.62],
+      "springfield:john-spichty": [6.78, 5.18],
+      "springfield:mike-wooten": [9, 5.56],
     });
     assert.equal(
       DECEMBER_22_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -18214,33 +18214,33 @@ describe("December 23 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9.58, 9.57],
-      "dayton:cole-lozan": [6.77, 6.41],
-      "dayton:brayden-mapp": [7.73, 7.66],
-      "dayton:jeff-haney": [7.69, 4.6],
-      "dayton:tanveer-dhaliwal": [4.98, 3.97],
-      "dayton:chris-clark": [5.04, 4.71],
-      "dayton:parker-helton": [5.78, 5.77],
-      "covington:oliver-todd": [9.08, 9.07],
-      "covington:joe-hueber": [9.02, 8.98],
-      "covington:cline-wirick": [9.01, 8.97],
-      "covington:anthony-montgomery": [9.12, 9.1],
-      "covington:dane-shelton": [9.06, 8.77],
-      "covington:matthew-brookey": [8.95, 8.92],
-      "covington:kody-peters": [8.59, 8.54],
-      "covington:nathaniel-graf": [8.4, 8.4],
-      "greenville:david-johnson": [8.28, 8.23],
-      "greenville:kyle-hickman": [8.05, 8],
-      "greenville:jack-eversole": [7.79, 7.77],
-      "greenville:gage-wills": [7.93, 7.89],
-      "greenville:seth-wogoman": [8.23, 8.19],
-      "greenville:cody-kester": [7.33, 7.33],
-      "greenville:paul-henry": [5.43, 5.35],
-      "springfield:john-spichty": [5.2, 1.16],
-      "springfield:chris-queary": [6.15, 1.37],
-      "columbus:derek-roby": [9.23, 9.18],
+      "columbus:derek-roby": [9.23, 9.2],
       "columbus:griffin-davis": [8.92, 8.91],
-      "columbus:stephen-hill": [8.92, 8.86],
+      "columbus:stephen-hill": [8.91, 8.86],
+      "covington:anthony-montgomery": [9.11, 9.1],
+      "covington:cline-wirick": [9.01, 8.97],
+      "covington:dane-shelton": [9.05, 8.77],
+      "covington:joe-hueber": [9.03, 8.97],
+      "covington:kody-peters": [8.58, 8.54],
+      "covington:matthew-brookey": [8.95, 8.93],
+      "covington:nathaniel-graf": [8.4, 8.4],
+      "covington:oliver-todd": [9.08, 9.07],
+      "dayton:brayden-mapp": [7.73, 7.66],
+      "dayton:chris-clark": [5.04, 4.72],
+      "dayton:cole-lozan": [6.77, 6.42],
+      "dayton:jeff-haney": [7.69, 4.6],
+      "dayton:parker-helton": [5.77, 5.77],
+      "dayton:tanveer-dhaliwal": [4.99, 3.98],
+      "dayton:zach-spencer": [9.57, 9.57],
+      "greenville:cody-kester": [7.33, 7.33],
+      "greenville:david-johnson": [8.28, 8.22],
+      "greenville:gage-wills": [7.93, 7.91],
+      "greenville:jack-eversole": [7.79, 7.76],
+      "greenville:kyle-hickman": [8.05, 8.01],
+      "greenville:paul-henry": [5.43, 5.35],
+      "greenville:seth-wogoman": [8.22, 8.18],
+      "springfield:chris-queary": [6.15, 1.37],
+      "springfield:john-spichty": [5.2, 1.16],
     });
     assert.equal(
       DECEMBER_23_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -18814,33 +18814,33 @@ describe("December 28 download", () => {
     );
     const hours = Object.fromEntries(techs.map((tech) => [`${tech.shopId}:${tech.id}`, [tech.clockedHours, tech.soHours]]));
     assert.deepEqual(hours, {
-      "dayton:zach-spencer": [9.18, 9.11],
-      "dayton:colby-purvis": [9.18, 8.21],
-      "dayton:parker-helton": [8.97, 8.95],
-      "dayton:jeff-haney": [8.36, 6.69],
-      "dayton:andrew-stoner": [9.72, 6.65],
-      "dayton:brayden-mapp": [8.19, 8.17],
-      "dayton:chris-clark": [7.13, 5.81],
-      "dayton:cole-lozan": [8.95, 8.94],
-      "covington:anthony-montgomery": [9.21, 9.13],
-      "covington:joe-hueber": [9.08, 9.02],
-      "covington:cline-wirick": [8.94, 8.92],
-      "covington:dane-shelton": [9.02, 9.01],
-      "covington:matthew-brookey": [9.2, 8.79],
-      "covington:nathaniel-graf": [9.11, 9.07],
-      "covington:oliver-todd": [8.91, 7.49],
-      "greenville:kyle-hickman": [9.02, 9.01],
-      "greenville:david-johnson": [8.93, 8.91],
-      "greenville:jack-eversole": [9.03, 9],
-      "greenville:seth-wogoman": [8.67, 8.44],
-      "greenville:gage-wills": [8.66, 8.63],
-      "greenville:cody-kester": [8.93, 8.93],
-      "greenville:paul-henry": [5.99, 5.98],
-      "springfield:mike-wooten": [9.45, 9.39],
-      "springfield:chris-queary": [10.07, 9.81],
-      "columbus:griffin-davis": [10.17, 10.16],
       "columbus:derek-roby": [9.2, 9.19],
-      "columbus:stephen-hill": [9.67, 9.63],
+      "columbus:griffin-davis": [10.17, 10.16],
+      "columbus:stephen-hill": [9.67, 9.62],
+      "covington:anthony-montgomery": [9.21, 9.14],
+      "covington:cline-wirick": [8.94, 8.92],
+      "covington:dane-shelton": [9.02, 8.99],
+      "covington:joe-hueber": [9.08, 9.03],
+      "covington:matthew-brookey": [9.19, 8.8],
+      "covington:nathaniel-graf": [9.11, 9.07],
+      "covington:oliver-todd": [8.9, 7.5],
+      "dayton:andrew-stoner": [9.73, 6.65],
+      "dayton:brayden-mapp": [8.19, 8.17],
+      "dayton:chris-clark": [7.14, 5.81],
+      "dayton:colby-purvis": [9.18, 8.22],
+      "dayton:cole-lozan": [8.95, 8.93],
+      "dayton:jeff-haney": [8.36, 6.7],
+      "dayton:parker-helton": [8.97, 8.96],
+      "dayton:zach-spencer": [9.18, 9.12],
+      "greenville:cody-kester": [8.93, 8.92],
+      "greenville:david-johnson": [8.93, 8.91],
+      "greenville:gage-wills": [8.66, 8.64],
+      "greenville:jack-eversole": [9.02, 9.01],
+      "greenville:kyle-hickman": [9.01, 9.01],
+      "greenville:paul-henry": [5.99, 5.98],
+      "greenville:seth-wogoman": [8.67, 8.43],
+      "springfield:chris-queary": [10.07, 9.8],
+      "springfield:mike-wooten": [9.45, 9.39],
     });
     assert.equal(
       DECEMBER_28_REPORTS.some((report) => report.findings.some((finding) => finding.minutes >= 24 * 60)),
@@ -19353,11 +19353,11 @@ describe("cross-shop service orders", () => {
     assert.equal(mobile?.technicians.find((tech) => tech.id === "chris-clark")?.soHours, 7.33);
     assert.equal(mobile?.technicians.find((tech) => tech.id === "chris-clark")?.clockedHours, 8.43);
     assert.equal(mobile?.technicians.find((tech) => tech.id === "chris-clark")?.foreignCoveredHours, 1.06);
-    assert.equal(dayton?.technicians.find((tech) => tech.id === "chris-clark")?.soHours, 1.05);
-    assert.equal(dayton?.technicians.find((tech) => tech.id === "chris-clark")?.clockedHours, 1.05);
+    assert.equal(dayton?.technicians.find((tech) => tech.id === "chris-clark")?.soHours, 1.06);
+    assert.equal(dayton?.technicians.find((tech) => tech.id === "chris-clark")?.clockedHours, 1.06);
     assert.equal(dayton?.technicians.find((tech) => tech.id === "chris-clark")?.foreignCoveredHours, undefined);
-    assert.equal(springfield?.technicians.find((tech) => tech.id === "mike-wooten")?.soHours, 2.16);
-    assert.equal(dayton?.technicians.find((tech) => tech.id === "mike-wooten")?.soHours, 5.63);
+    assert.equal(springfield?.technicians.find((tech) => tech.id === "mike-wooten")?.soHours, 2.17);
+    assert.equal(dayton?.technicians.find((tech) => tech.id === "mike-wooten")?.soHours, 5.64);
 
     const clarkMorning = clark.find((finding) => finding.id === "2026-10-06-mobile-chris-clark-17");
     const clarkAfternoon = clark.find((finding) => finding.id === "2026-10-06-mobile-chris-clark-21");
@@ -19424,10 +19424,10 @@ describe("Non-Pro review and cross-shop utilization", () => {
     const daytonTech = dayton?.technicians.find((tech) => tech.id === "chris-clark");
     const mobileTech = mobile?.technicians.find((tech) => tech.id === "chris-clark");
     assert.ok(daytonTech && mobileTech);
-    assert.equal(daytonTech.soHours, 1.88);
+    assert.equal(daytonTech.soHours, 1.89);
     assert.equal(daytonTech.clockedHours, 2.46);
     assert.equal(daytonTech.foreignCoveredHours, 10.1);
-    assert.equal(formatPercent(daytonTech.soHours / daytonTech.clockedHours), "76.4%");
+    assert.equal(formatPercent(daytonTech.soHours / daytonTech.clockedHours), "76.8%");
     assert.equal(mobileTech.soHours, 10.63);
     assert.equal(mobileTech.clockedHours, 11.38);
     assert.equal(mobileTech.foreignCoveredHours, undefined);

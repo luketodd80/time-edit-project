@@ -44,6 +44,42 @@ export function formatPercent(ratio: number): string {
   return `${(ratio * 100).toFixed(1)}%`;
 }
 
+/** Half a minute. Hours rounded to 2 decimals can sit this far past 100% with no real overlap. */
+export const UTILIZATION_ROUNDING_MINUTES = 0.5;
+
+export const OVER_UTILIZATION_LABEL = "Over 100%: data error";
+
+export interface UtilizationDisplay {
+  ratio: number | null;
+  /** Ratio capped at 100% when the excess is only rounding. Null when there are no clocked hours. */
+  displayRatio: number | null;
+  text: string;
+  overLimit: boolean;
+}
+
+/**
+ * Utilization text for the board and admin.
+ * Anything within rounding of 100% shows as 100.0%. A real excess past half a minute is a data error.
+ */
+export function utilizationDisplay(soHours: number, clockedHours: number): UtilizationDisplay {
+  if (!(clockedHours > 0)) {
+    return { ratio: null, displayRatio: null, text: "—", overLimit: false };
+  }
+  const ratio = soHours / clockedHours;
+  const excessMinutes = (soHours - clockedHours) * 60;
+  if (excessMinutes > UTILIZATION_ROUNDING_MINUTES) {
+    return { ratio, displayRatio: ratio, text: OVER_UTILIZATION_LABEL, overLimit: true };
+  }
+  const displayRatio = ratio > 1 ? 1 : ratio;
+  return { ratio, displayRatio, text: formatPercent(displayRatio), overLimit: false };
+}
+
+/** Minutes of SO time past clocked time. Zero when SO is within clocked time. */
+export function utilizationExcessMinutes(soHours: number, clockedHours: number): number {
+  if (!(clockedHours > 0)) return 0;
+  return Math.max(0, (soHours - clockedHours) * 60);
+}
+
 export interface AppliedWindow {
   start: string;
   end: string;
@@ -72,7 +108,7 @@ export function appliedWindow(recommendation: Recommendation, decision: Decision
     return {
       start: recommendation.start,
       end: recommendation.end,
-      minutes: recommendation.minutes,
+      minutes: creditedMinutesOf(decision) ?? recommendation.minutes,
       valid: true,
       error: null,
     };
@@ -88,12 +124,21 @@ export function appliedWindow(recommendation: Recommendation, decision: Decision
   if (endMinutes <= startMinutes) {
     return { start, end, minutes: 0, valid: false, error: "End must be after start." };
   }
+  const credited = creditedMinutesOf(decision);
   const unchanged = start === recommendation.start && end === recommendation.end;
   return {
     start,
     end,
-    minutes: unchanged ? recommendation.minutes : endMinutes - startMinutes,
+    minutes: credited ?? (unchanged ? recommendation.minutes : endMinutes - startMinutes),
     valid: true,
     error: null,
   };
+}
+
+/** Stored gap minutes on a recorded decision, when the clock window is not the credited span. */
+export function creditedMinutesOf(decision: Decision | undefined): number | null {
+  if (!decision || decision.kind === "reject") return null;
+  const minutes = decision.creditedMinutes;
+  if (typeof minutes !== "number" || !Number.isFinite(minutes) || minutes < 0) return null;
+  return minutes;
 }

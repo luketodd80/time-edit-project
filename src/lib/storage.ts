@@ -32,6 +32,9 @@ function cleanDecision(decision: Decision): Decision {
   if (typeof decision.soClockOut === "string" && (decision.soClockOut === "" || CLOCK_MINUTE.test(decision.soClockOut))) {
     base.soClockOut = decision.soClockOut;
   }
+  if (typeof decision.creditedMinutes === "number" && Number.isFinite(decision.creditedMinutes) && decision.creditedMinutes >= 0) {
+    base.creditedMinutes = decision.creditedMinutes;
+  }
   if (decision.nonProEditType == null) return base;
   if (!NON_PRO_TYPES.has(decision.nonProEditType)) return base;
   if (typeof decision.split === "string" && decision.split.length > 0) base.split = decision.split;

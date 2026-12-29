@@ -22,12 +22,14 @@ import {
   techOutlook,
   techsWithFindings,
   techsWithoutFindings,
+  overUtilizationIssues,
   utilization,
   type TechOutlook,
 } from "@/lib/review";
 import type { ManagerCall } from "@/lib/fullbay-edit-queue";
 import type { DayReport, Decision, DecisionKind, Finding, NonProEditType, NonProRemainder, Technician } from "@/lib/types";
-import { appliedWindow, formatClock, formatDuration, formatPercent } from "@/lib/time";
+import { appliedWindow, formatClock, formatDuration, utilizationDisplay } from "@/lib/time";
+import { UtilizationValue } from "@/components/utilization-value";
 
 export function ReviewView({
   days,
@@ -73,7 +75,9 @@ export function ReviewView({
   const plan = buildPlan(reports, decisions);
   const needingDecision = suggestionsNeedingDecision(reports, decisions, batches, signoffs);
   const nothingToDecide = plan.edits.length + plan.rejected.length + plan.undecided.length + plan.invalid.length === 0;
+  const overIssues = overUtilizationIssues(reports, decisions);
   const waitingOnDecisions = needingDecision.length > 0 && submitLock == null && !nothingToDecide;
+  const submitBlocked = waitingOnDecisions || overIssues.length > 0;
 
   useEffect(() => {
     if (!reveal) return;
@@ -126,13 +130,18 @@ export function ReviewView({
         <Button
           type="button"
           size="lg"
-          disabled={nothingToDecide || submitLock != null}
-          aria-disabled={waitingOnDecisions || nothingToDecide || submitLock != null}
-          className={waitingOnDecisions ? "opacity-50" : undefined}
+          disabled={nothingToDecide || submitLock != null || overIssues.length > 0}
+          aria-disabled={submitBlocked || nothingToDecide || submitLock != null}
+          className={submitBlocked ? "opacity-50" : undefined}
           onClick={() => {
             const first = needingDecision[0];
             if (first) {
               onRevealLine(first.findingId);
+              return;
+            }
+            if (overIssues.length > 0) {
+              const findingId = overIssues[0]?.findingIds[0];
+              if (findingId) onRevealLine(findingId);
               return;
             }
             onSubmit();
@@ -150,6 +159,23 @@ export function ReviewView({
               <li key={edit.findingId}>
                 <button type="button" className="text-left underline decoration-destructive/50 underline-offset-2 hover:decoration-destructive" onClick={() => onRevealLine(edit.findingId)}>
                   {edit.techName} {edit.orderId}: {edit.error}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : overIssues.length > 0 ? (
+          <ul className="flex flex-col gap-1 text-sm text-destructive">
+            {overIssues.map((issue) => (
+              <li key={`${issue.day}|${issue.shopId}|${issue.techId}`}>
+                <button
+                  type="button"
+                  className="text-left underline decoration-destructive/50 underline-offset-2 hover:decoration-destructive"
+                  onClick={() => {
+                    const findingId = issue.findingIds[0];
+                    if (findingId) onRevealLine(findingId);
+                  }}
+                >
+                  {issue.message}
                 </button>
               </li>
             ))}
@@ -279,6 +305,7 @@ function TechDay({
   highlightedFindingId: string | null;
 }) {
   const outlook = techOutlook(report, tech, decisions);
+  const overMessage = overUtilizationIssues([report], decisions).find((issue) => issue.techId === tech.id)?.message ?? null;
   const forgot = report.findings.some((finding) => finding.techId === tech.id && finding.forgotClockOut);
   const findings = report.findings
     .filter((finding) => finding.techId === tech.id)
@@ -327,6 +354,7 @@ function TechDay({
                 deciding={decidingId === finding.id}
                 decisionError={decisionError?.findingId === finding.id ? decisionError.message : null}
                 highlighted={highlightedFindingId === finding.id}
+                overMessage={overMessage}
               />
             ))}
           </tbody>
@@ -351,13 +379,12 @@ function NoChangeTable({ technicians }: { technicians: Technician[] }) {
         </thead>
         <tbody>
           {technicians.map((tech) => {
-            const ratio = utilization(tech.soHours, tech.clockedHours);
             return (
               <tr key={tech.id} className="border-b last:border-b-0">
                 <td className="px-3 py-2">{tech.name}</td>
                 <td className="px-3 py-2">{tech.soHours.toFixed(2)}</td>
                 <td className="px-3 py-2">{tech.clockedHours.toFixed(2)}</td>
-                <td className="px-3 py-2">{ratio == null ? "—" : formatPercent(ratio)}</td>
+                <td className="px-3 py-2"><UtilizationValue soHours={tech.soHours} clockedHours={tech.clockedHours} /></td>
               </tr>
             );
           })}
@@ -370,7 +397,7 @@ function NoChangeTable({ technicians }: { technicians: Technician[] }) {
 function outcomeHeading(tech: Technician, outlook: TechOutlook): string {
   if (tech.sheetLine) return `${tech.name} — ${tech.sheetLine}`;
   const ratio = utilization(outlook.countedSoHours, outlook.countedClockedHours);
-  const now = ratio == null ? "No clocked hours" : formatPercent(ratio);
+  const now = ratio == null ? "No clocked hours" : utilizationDisplay(outlook.countedSoHours, outlook.countedClockedHours).text;
   const scope = tech.foreignCoveredHours ? " on this shop" : "";
   const pending =
     outlook.pendingClockedHours > 0 || outlook.pendingSoHours > 0
@@ -379,13 +406,13 @@ function outcomeHeading(tech: Technician, outlook: TechOutlook): string {
   const hours = `${outlook.countedSoHours.toFixed(2)} SO / ${outlook.countedClockedHours.toFixed(2)} clocked${scope}${pending}`;
   const choice = outlook.choiceMinutes > 0 ? ", including Non-Pro time assigned to a service order" : "";
   if (outlook.optionalMinutes > 0 && outlook.requiredMinutes > 0 && outlook.ifRequired != null && outlook.ifAll != null) {
-    return `${tech.name} — ${now} now (${hours}). About ${formatPercent(outlook.ifRequired)} if the required edits are made${choice}; about ${formatPercent(outlook.ifAll)} if the optional ${formatDuration(outlook.optionalMinutes)} is closed too.`;
+    return `${tech.name} — ${now} now (${hours}). About ${utilizationDisplay(outlook.countedSoHours + (outlook.requiredMinutes + outlook.choiceMinutes) / 60, outlook.countedClockedHours).text} if the required edits are made${choice}; about ${utilizationDisplay(outlook.countedSoHours + (outlook.requiredMinutes + outlook.optionalMinutes + outlook.choiceMinutes) / 60, outlook.countedClockedHours).text} if the optional ${formatDuration(outlook.optionalMinutes)} is closed too.`;
   }
   if (outlook.choiceMinutes > 0 && outlook.recommendedMinutes === 0 && outlook.ifAll != null) {
-    return `${tech.name} — ${now} now (${hours}). About ${formatPercent(outlook.ifAll)} with the Non-Pro time assigned to a service order.`;
+    return `${tech.name} — ${now} now (${hours}). About ${utilizationDisplay(outlook.countedSoHours + outlook.choiceMinutes / 60, outlook.countedClockedHours).text} with the Non-Pro time assigned to a service order.`;
   }
   if (outlook.ifAll != null && outlook.recommendedMinutes > 0) {
-    return `${tech.name} — ${now} now (${hours}). About ${formatPercent(outlook.ifAll)} if the recommended edits are made${choice}.`;
+    return `${tech.name} — ${now} now (${hours}). About ${utilizationDisplay(outlook.countedSoHours + (outlook.recommendedMinutes + outlook.choiceMinutes) / 60, outlook.countedClockedHours).text} if the recommended edits are made${choice}.`;
   }
   return `${tech.name} — ${now} now (${hours}).`;
 }
@@ -421,6 +448,7 @@ function DayRows({
   deciding,
   decisionError,
   highlighted,
+  overMessage,
 }: {
   report: DayReport;
   tech: Technician;
@@ -436,6 +464,7 @@ function DayRows({
   deciding: boolean;
   decisionError: string | null;
   highlighted: boolean;
+  overMessage: string | null;
 }) {
   const recommendation = finding.recommendation;
   const moveLines = recommendation?.nonProChange ? moveTimeLines(recommendation.orderId, recommendation, decision) : null;
@@ -575,6 +604,11 @@ function DayRows({
               {openFailure && decision?.kind === "accept" ? <p>Retry queued locally. Submit sends this line again.</p> : null}
               {openFailure && decision?.kind === "override" ? <p>Edit the times, then submit this line again.</p> : null}
             </div>
+          ) : null}
+          {overMessage && decision && decision.kind !== "reject" ? (
+            <p role="alert" className="mt-2 text-sm text-destructive">
+              {overMessage}
+            </p>
           ) : null}
         </td>
       </tr>

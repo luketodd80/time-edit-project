@@ -288,6 +288,17 @@ function round2(value: number): number {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
+/** Hours from punch timestamps, stored to 2 decimals like the rest of the board. */
+function roundHours(value: number): number {
+  return round2(value);
+}
+
+/** Timestamp span in hours when both ends exist. Open punches keep the Hours column. */
+function spanHours(start: number, end: number | null, fallbackHours: number): number {
+  if (end != null && end > start) return (end - start) / 3600;
+  return fallbackHours;
+}
+
 function dayOffset(day: string, shiftDate: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !/^\d{4}-\d{2}-\d{2}$/.test(shiftDate)) return 0;
   const toUtc = (iso: string) => Date.parse(`${iso}T12:00:00Z`);
@@ -668,7 +679,7 @@ function foreignHoursInsidePunches(punches: Punch[], local: Segment[], foreign: 
       pieces = next;
     }
     for (const [start, end] of pieces) foreignSeconds += coveredSeconds(start, end, foreign);
-    covered += punch.hours * (foreignSeconds / span);
+    covered += spanHours(punch.start, punch.end, punch.hours) * (foreignSeconds / span);
   }
   return covered;
 }
@@ -792,7 +803,7 @@ function buildTech(
     }
   }
 
-  const soHours = round2(segments.reduce((sum, segment) => sum + segment.hours, 0));
+  const soHours = roundHours(segments.reduce((sum, segment) => sum + spanHours(segment.start, segment.end, segment.hours), 0));
   if (segments.length === 0 || soHours === 0) return null;
 
   punches.sort((a, b) => a.start - b.start || (a.end ?? Number.MAX_SAFE_INTEGER) - (b.end ?? Number.MAX_SAFE_INTEGER));
@@ -1214,11 +1225,14 @@ function buildTech(
     });
   }
 
-  const rawClocked = round2(punches.reduce((sum, punch) => sum + punch.hours, 0) + orphans.reduce((sum, segment) => sum + segment.hours, 0));
+  const rawClocked = roundHours(
+    punches.reduce((sum, punch) => sum + spanHours(punch.start, punch.end, punch.hours), 0) +
+      orphans.reduce((sum, segment) => sum + spanHours(segment.start, segment.end, segment.hours), 0),
+  );
   const coveredByOtherShops = foreignHoursInsidePunches(punches, segments, foreignSegments);
-  let clockedHours = round2(Math.max(0, rawClocked - coveredByOtherShops));
+  let clockedHours = roundHours(Math.max(0, rawClocked - coveredByOtherShops));
   if (soHours - clockedHours > 0.05) clockedHours = soHours;
-  const foreignCoveredHours = round2(rawClocked - clockedHours);
+  const foreignCoveredHours = roundHours(rawClocked - clockedHours);
   const orders: ServiceOrder[] = [];
   const seen = new Set<string>();
   for (const segment of segments) {

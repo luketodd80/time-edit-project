@@ -2,7 +2,7 @@ import { applyForgotHours, buildClockCorrections, forgotModeFromDecision, forgot
 import { isReopenedMoveTimeFinding, resolvedNonProChange } from "@/lib/move-time";
 import { buildNonProEdit, nonProEditType } from "@/lib/nonpro";
 import { SHOPS, type DayReport, type Decision, type Finding, type ForgotClockOut, type PlannedEdit, type ServiceOrder, type ShopFilter, type ShopId, type Signoff, type SkippedOrder, type Submission, type Technician } from "@/lib/types";
-import { appliedWindow } from "@/lib/time";
+import { appliedWindow, creditedMinutesOf, parseClock, UTILIZATION_ROUNDING_MINUTES, utilizationDisplay } from "@/lib/time";
 
 export const UTILIZATION_GOAL = 0.98;
 
@@ -267,7 +267,8 @@ export function utilization(soHours: number, clockedHours: number): number | nul
 
 export function goalText(ratio: number | null): string {
   if (ratio == null) return "No clocked hours";
-  const points = (ratio - UTILIZATION_GOAL) * 100;
+  const shown = ratio > 1 ? 1 : ratio;
+  const points = (shown - UTILIZATION_GOAL) * 100;
   const label = Math.abs(points).toFixed(1);
   if (Number(label) === 0) return "At the 98% goal";
   if (points > 0) return `${label} points above the 98% goal`;
@@ -290,9 +291,118 @@ export function addedMinutes(report: DayReport, finding: Finding, decision: Deci
   if (finding.nonPro) return nonProMinutes(finding, decision);
   if (!decision || !isEligible(report, finding) || !finding.recommendation) return 0;
   if (decision.kind === "reject") return 0;
+  const credited = creditedMinutesOf(decision);
+  if (credited != null) return credited;
   const window = appliedWindow(finding.recommendation, decision);
   if (!window.valid) return 0;
-  return window.minutes;
+  return movedMinutes(report, finding, window.start, window.end, window.minutes);
+}
+
+/**
+ * Minutes the service-order punch actually grows.
+ * A Clock In that would land on the previous Out is bumped one minute, matching Fullbay apply.
+ */
+function movedMinutes(report: DayReport, finding: Finding, start: string, end: string, fallback: number): number {
+  const recommendation = finding.recommendation;
+  if (!recommendation) return fallback;
+  const punch = serviceOrderPunch(report, finding, recommendation.orderId);
+  if (!punch) return fallback;
+  const startMin = parseClock(start);
+  const endMin = parseClock(end);
+  const punchIn = parseClock(punch.start);
+  const punchOut = parseClock(punch.end);
+  if (startMin == null || endMin == null || punchIn == null || punchOut == null) return fallback;
+  if (recommendation.summary.startsWith("Start ")) {
+    let nextIn = startMin;
+    const previousEnd = previousPunchEnd(report, finding);
+    if (previousEnd != null && nextIn <= previousEnd) nextIn = previousEnd + 1;
+    const moved = Math.max(0, punchIn - nextIn);
+    return moved > fallback ? fallback : moved;
+  }
+  const moved = Math.max(0, endMin - punchOut);
+  return moved > fallback ? fallback : moved;
+}
+
+function serviceOrderPunch(report: DayReport, finding: Finding, orderId: string): Finding | null {
+  const rows = report.findings.filter(
+    (item) => item.techId === finding.techId && item.kind === "as_is" && item.detail.includes(orderId),
+  );
+  if (recommendationStarts(finding)) {
+    return rows.find((item) => item.start === finding.end || item.start === finding.recommendation?.end) ?? rows[0] ?? null;
+  }
+  return rows.find((item) => item.end === finding.start || item.end === finding.recommendation?.start) ?? rows[0] ?? null;
+}
+
+function recommendationStarts(finding: Finding): boolean {
+  return Boolean(finding.recommendation?.summary.startsWith("Start "));
+}
+
+function previousPunchEnd(report: DayReport, finding: Finding): number | null {
+  const gapStart = parseClock(finding.start);
+  if (gapStart == null) return null;
+  let best: number | null = null;
+  for (const item of report.findings) {
+    if (item.techId !== finding.techId || item.kind !== "as_is") continue;
+    const end = parseClock(item.end);
+    if (end == null || end > gapStart) continue;
+    if (best == null || end > best) best = end;
+  }
+  return best;
+}
+
+export function overUtilizationMessage(techName: string, soHours: number, clockedHours: number): string {
+  const ratio = utilization(soHours, clockedHours);
+  const percent = ratio == null ? "—" : `${(ratio * 100).toFixed(1)}%`;
+  return `This edit would put ${techName} at ${percent}. SO time can't be more than clocked time (${clockedHours.toFixed(2)} h). Reduce or reject an edit for this tech.`;
+}
+
+export interface OverUtilizationIssue {
+  shopId: ShopId;
+  day: string;
+  techId: string;
+  techName: string;
+  findingIds: string[];
+  soHours: number;
+  clockedHours: number;
+  message: string;
+}
+
+/**
+ * Accepted and overridden lines, including pending and previewed ones, cannot push SO time
+ * past clocked time. Half a minute covers timestamp rounding.
+ */
+export function overUtilizationIssues(reports: DayReport[], decisions: Record<string, Decision>): OverUtilizationIssue[] {
+  const issues: OverUtilizationIssue[] = [];
+  for (const report of reports) {
+    const totals = techTotals([report], decisions);
+    for (const total of totals) {
+      const soHours = soHoursAfter(total);
+      if (utilizationExcessMinutes(soHours, total.clockedHours) <= UTILIZATION_ROUNDING_MINUTES) continue;
+      const findingIds = report.findings
+        .filter((finding) => finding.techId === total.techId && addedMinutes(report, finding, decisions[finding.id]) > 0)
+        .map((finding) => finding.id);
+      issues.push({
+        shopId: report.shopId,
+        day: report.day,
+        techId: total.techId,
+        techName: total.name,
+        findingIds,
+        soHours,
+        clockedHours: total.clockedHours,
+        message: overUtilizationMessage(total.name, soHours, total.clockedHours),
+      });
+    }
+  }
+  return issues;
+}
+
+function utilizationExcessMinutes(soHours: number, clockedHours: number): number {
+  if (!(clockedHours > 0)) return 0;
+  return Math.max(0, (soHours - clockedHours) * 60);
+}
+
+export function utilizationLabel(soHours: number, clockedHours: number): string {
+  return utilizationDisplay(soHours, clockedHours).text;
 }
 
 export function techTotals(reports: DayReport[], decisions: Record<string, Decision>): TechTotal[] {
@@ -414,7 +524,7 @@ function plannedEdit(
     decision: moveDecision.kind,
     start: window.start,
     end: window.end,
-    minutes: moveDecision.kind === "reject" || !window.valid ? 0 : window.minutes,
+    minutes: moveDecision.kind === "reject" || !window.valid ? 0 : addedMinutes(report, finding, moveDecision),
     error: window.error,
     ...moveFields,
   };
@@ -545,11 +655,23 @@ export function suggestionsNeedDecisionLabel(count: number): string {
  * Submit stays closed until every suggestion has a decision.
  * `stillOpen` is the count that still needs one after earlier applied, failed, and rejected lines are treated as decided.
  */
-export function submitBlockers(plan: ReviewPlan, stillOpen = plan.undecided.length): string[] {
+/** Server-side check. Returns the first over-100% message, or null when every tech stays within clocked time. */
+export function overUtilizationSubmitError(reports: DayReport[], decisions: Record<string, Decision>): string | null {
+  return overUtilizationIssues(reports, decisions)[0]?.message ?? null;
+}
+
+export function submitBlockers(
+  plan: ReviewPlan,
+  stillOpen = plan.undecided.length,
+  reports: DayReport[] = [],
+  decisions: Record<string, Decision> = {},
+): string[] {
   if (plan.invalid.length > 0) {
     return plan.invalid.map((edit) => `${edit.techName} ${edit.orderId}: ${edit.error}`);
   }
   if (stillOpen > 0) return [`${suggestionsNeedDecisionLabel(stillOpen)}.`];
+  const over = overUtilizationIssues(reports, decisions).map((issue) => issue.message);
+  if (over.length > 0) return over;
   if (plan.edits.length + plan.rejected.length + plan.undecided.length === 0) {
     return ["No recommendations to decide for this selection."];
   }
