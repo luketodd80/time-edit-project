@@ -6,7 +6,7 @@ import { submissionToQueueRequest } from "@/lib/fullbay-edit-queue";
 import { AUDIT_START, defaultPendingDays, reviewWindow, todayInNewYork } from "@/lib/dates";
 import { SEED } from "@/lib/seed";
 import { parsePersistedState } from "@/lib/storage";
-import { appliedWindow, formatPercent } from "@/lib/time";
+import { appliedWindow, formatPercent, utilizationDisplay } from "@/lib/time";
 import {
   attest,
   auditLabel,
@@ -21,6 +21,8 @@ import {
   soHoursAfter,
   sumTotals,
   techOutlook,
+  overUtilizationIssues,
+  submitBlockers,
   techTotals,
   utilization,
 } from "@/lib/review";
@@ -471,6 +473,8 @@ describe("decisions and utilization", () => {
     assert.equal(formatPercent(6.52 / 6.54), "99.7%");
     assert.equal(formatPercent(9.89 / 9.95), "99.4%");
     assert.equal(formatPercent(8.99 / 8.99), "100.0%");
+    assert.equal(utilizationDisplay(8.005, 8).text, "100.0%");
+    assert.equal(utilizationDisplay(8.02, 8).text, "Over 100%: data error");
   });
 
   it("states the day outcome from eligible recommendations only", () => {
@@ -553,15 +557,59 @@ describe("decisions and utilization", () => {
     );
     const totals = techTotals([fridayReport], decisions);
     const sum = sumTotals(totals);
-    assert.equal(sum.addedMinutes, 168);
+    assert.equal(sum.addedMinutes, 164);
     const soHours = sum.baselineSoHours + sum.addedMinutes / 60;
-    assert.ok(Math.abs(soHours - 47.31) < 1e-9);
+    assert.ok(Math.abs(soHours - 47.24333333333333) < 1e-9);
     const ratio = utilization(soHours, sum.clockedHours);
     assert.ok(ratio != null && ratio >= 0.98);
 
     const zach = totals.find((tech) => tech.techId === "zach-spencer");
     assert.ok(zach);
-    assert.equal(formatPercent(utilization(soHoursAfter(zach), zach.clockedHours) ?? 0), "92.2%");
+    assert.equal(formatPercent(utilization(soHoursAfter(zach), zach.clockedHours) ?? 0), "92.1%");
+  });
+});
+
+describe("over-100 submit validation", () => {
+  it("blocks a submit that would put a tech over clocked time and allows a correct extend-Out credit", () => {
+    const report: DayReport = {
+      day: "2026-10-06",
+      shopId: "mobile",
+      technicians: [{ id: "chris-clark", shopId: "mobile", name: "Chris Clark", clockedHours: 8, soHours: 7.9 }],
+      orders: [{ id: "M-90534", shopId: "mobile", title: "Rear brakes", status: "priorities" }],
+      findings: [
+        {
+          id: "clark-gap",
+          day: "2026-10-06",
+          shopId: "mobile",
+          techId: "chris-clark",
+          kind: "gap",
+          start: "14:09",
+          end: "14:17",
+          minutes: 8,
+          detail: "Gap before the next punch.",
+          recommendation: { orderId: "M-90534", work: "Rear brakes", start: "14:09", end: "14:17", minutes: 8, summary: "Keep M-90534 until 2:17 PM." },
+        },
+      ],
+    };
+    const over = { "clark-gap": { kind: "accept" as const, start: "", end: "" } };
+    const plan = buildPlan([report], over);
+    const blockers = submitBlockers(plan, 0, [report], over);
+    assert.equal(blockers.length, 1);
+    assert.match(blockers[0] ?? "", /This edit would put Chris Clark at/);
+    assert.match(blockers[0] ?? "", /SO time can't be more than clocked time/);
+    assert.equal(overUtilizationIssues([report], over).length, 1);
+
+    const extend: DayReport = {
+      ...report,
+      technicians: [{ id: "chris-clark", shopId: "mobile", name: "Chris Clark", clockedHours: 8, soHours: 7.5 }],
+    };
+    const credited = {
+      "clark-gap": { kind: "override" as const, start: "11:56", end: "14:39", creditedMinutes: 16 },
+    };
+    const extendPlan = buildPlan([extend], credited);
+    assert.equal(extendPlan.edits[0]?.minutes, 16);
+    assert.deepEqual(submitBlockers(extendPlan, 0, [extend], credited), []);
+    assert.equal(techTotals([extend], credited)[0]?.addedMinutes, 16);
   });
 });
 
@@ -864,9 +912,9 @@ describe("Non-Pro edit payload", () => {
     const tech = report?.technicians.find((item) => item.id === "chris-clark");
     assert.ok(report && tech);
     const outlook = techOutlook(report, tech);
-    assert.equal(formatPercent(utilization(tech.soHours, tech.clockedHours) ?? 0), "76.4%");
-    assert.equal(outlook.minutesToGoal, 32);
-    assert.equal(formatPercent(outlook.ifAll ?? 0), "86.6%");
+    assert.equal(formatPercent(utilization(tech.soHours, tech.clockedHours) ?? 0), "76.8%");
+    assert.equal(outlook.minutesToGoal, 31);
+    assert.equal(formatPercent(outlook.ifAll ?? 0), "87.0%");
     const allShops = SHOPS.map((shop) => shop.id);
     const day = dayUtilization(SEED, "2026-10-08", allShops, {});
     const daytonOnly = dayUtilization(SEED, "2026-10-08", ["dayton"], {});

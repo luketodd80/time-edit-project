@@ -15,7 +15,8 @@ import {
   type TechTotal,
 } from "@/lib/review";
 import type { DayReport, Decision, ShopFilter, Submission } from "@/lib/types";
-import { formatClock, formatDuration, formatHours, formatPercent } from "@/lib/time";
+import { formatClock, formatDuration, formatHours, utilizationDisplay } from "@/lib/time";
+import { UtilizationValue } from "@/components/utilization-value";
 
 export function SummaryView({
   shopId,
@@ -173,7 +174,7 @@ function TotalsTable({
         </thead>
         <tbody>
           {totals.map((total) => {
-            const ratio = utilization(soHoursAfter(total), total.clockedHours);
+            const ratio = utilizationDisplay(soHoursAfter(total), total.clockedHours).displayRatio;
             return (
               <tr key={total.techId} className="border-b">
                 <td className="px-4 py-2">
@@ -192,8 +193,8 @@ function TotalsTable({
                 <td className="px-4 py-2">{formatHours(total.baselineSoHours)}</td>
                 <td className="px-4 py-2">{total.addedMinutes === 0 ? "—" : formatDuration(total.addedMinutes)}</td>
                 <td className="px-4 py-2">{formatHours(soHoursAfter(total))}</td>
-                <td className="px-4 py-2">{ratio == null ? "—" : formatPercent(ratio)}</td>
-                <td className="px-4 py-2">{goalText(ratio)}</td>
+                <td className="px-4 py-2"><UtilizationValue soHours={soHoursAfter(total)} clockedHours={total.clockedHours} /></td>
+                <td className="px-4 py-2">{utilizationDisplay(soHoursAfter(total), total.clockedHours).overLimit ? "—" : goalText(ratio)}</td>
               </tr>
             );
           })}
@@ -205,9 +206,9 @@ function TotalsTable({
             <td className="px-4 py-2">{formatHours(sum.baselineSoHours)}</td>
             <td className="px-4 py-2">{sum.addedMinutes === 0 ? "—" : formatDuration(sum.addedMinutes)}</td>
             <td className="px-4 py-2">{formatHours(afterHours)}</td>
-            <td className="px-4 py-2">{after == null ? "—" : formatPercent(after)}</td>
+            <td className="px-4 py-2"><UtilizationValue soHours={afterHours} clockedHours={sum.clockedHours} /></td>
             <td className="px-4 py-2">
-              {before == null || after == null ? goalText(after) : `Was ${formatPercent(before)}. ${goalText(after)}.`}
+              {before == null || after == null ? goalText(after) : `Was ${utilizationDisplay(sum.baselineSoHours, sum.clockedHours).text}. ${goalText(after)}.`}
             </td>
           </tr>
         </tfoot>

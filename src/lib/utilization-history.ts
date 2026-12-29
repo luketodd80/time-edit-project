@@ -1,7 +1,7 @@
 import { addDays } from "@/lib/dates";
 import { applyForgotHours, forgotTimeError, type ForgotHoursMode } from "@/lib/forgot-clock-out";
 import { latestEditsForShopDay, minutesPickedUp, type FullbayEditBatch, type FullbayQueueEdit } from "@/lib/fullbay-edit-queue";
-import { utilization } from "@/lib/review";
+import { utilizationDisplay } from "@/lib/time";
 import { SHOPS, type DayReport, type ForgotClockOut, type ShopId } from "@/lib/types";
 
 /**
@@ -208,8 +208,10 @@ export function rollupUtilization(techs: Array<Pick<UtilTechSnapshot, "clockedHo
   const clockedHours = techs.reduce((sum, tech) => sum + tech.clockedHours, 0);
   const soHours = techs.reduce((sum, tech) => sum + tech.soHours, 0);
   const addedMinutes = techs.reduce((sum, tech) => sum + tech.addedMinutes, 0);
-  const before = utilization(soHours, clockedHours);
-  const after = utilization(soHours + addedMinutes / 60, clockedHours);
+  const beforeShown = utilizationDisplay(soHours, clockedHours);
+  const afterShown = utilizationDisplay(soHours + addedMinutes / 60, clockedHours);
+  const before = beforeShown.overLimit ? beforeShown.ratio : beforeShown.displayRatio;
+  const after = afterShown.overLimit ? afterShown.ratio : afterShown.displayRatio;
   return {
     clockedHours,
     soHours,

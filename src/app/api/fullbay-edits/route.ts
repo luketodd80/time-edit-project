@@ -1,8 +1,9 @@
-import { AUTO_SIGNOFF_NOTE, parseQueueRequest, shopDaysCovered, shopDaysToAutoSignOff, undecidedSubmitFindingIds } from "@/lib/fullbay-edit-queue";
+import { AUTO_SIGNOFF_NOTE, parseQueueRequest, shopDaysCovered, shopDaysToAutoSignOff, submitRefusal, undecidedSubmitFindingIds } from "@/lib/fullbay-edit-queue";
 import { enqueueIfAllowed, queueAuthorized, readQueue } from "@/lib/fullbay-edit-queue-store";
 import { applyMoveTimeLeftovers, withoutStaleMoveTimeEdits } from "@/lib/move-time";
 import { readMoveTimeLeftovers } from "@/lib/move-time-store";
-import { requiredDecisionFindingIds, requiredFindingsForSubmit, suggestionsNeedDecisionLabel } from "@/lib/review";
+import { decisionsFromQueueRequest, withRecordedDecisions } from "@/lib/recorded-decisions";
+import { overUtilizationSubmitError, requiredDecisionFindingIds, requiredFindingsForSubmit, suggestionsNeedDecisionLabel } from "@/lib/review";
 import { SEED } from "@/lib/seed";
 import { readSignoffs, recordAutoSignoffs } from "@/lib/signoff-store";
 import { notifySubmitWebhook } from "@/lib/submit-webhook";
@@ -42,6 +43,12 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
+  const refusal = submitRefusal(queued, signoffs, parsed.value);
+  if (refusal) return NextResponse.json({ ok: false, error: refusal }, { status: 409 });
+  const scoped = reports.filter((report) => parsed.value.days.includes(report.day) && (parsed.value.shopId === "all" || report.shopId === parsed.value.shopId));
+  const preview = withRecordedDecisions(decisionsFromQueueRequest(parsed.value, scoped), queued, scoped);
+  const over = overUtilizationSubmitError(scoped, preview);
+  if (over) return NextResponse.json({ ok: false, error: over }, { status: 400 });
   const stored = await enqueueIfAllowed(parsed.value);
   if (!stored.ok) return NextResponse.json({ ok: false, error: stored.error }, { status: 409 });
   const autoSignedOff = await signOffReadyShopDays(stored.batch.shopId, stored.batch.days);

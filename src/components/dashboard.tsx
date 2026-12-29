@@ -314,7 +314,12 @@ export function Dashboard() {
 
   function buildQueuedSubmit() {
     const plan = buildPlan(reports, state.decisions);
-    const blockers = submitBlockers(plan, suggestionsNeedingDecision(reports, state.decisions, reviewBatches, recordedSignoffs(state.signoffs)).length);
+    const blockers = submitBlockers(
+      plan,
+      suggestionsNeedingDecision(reports, state.decisions, reviewBatches, recordedSignoffs(state.signoffs)).length,
+      reports,
+      displayDecisions,
+    );
     if (blockers.length > 0) {
       setSubmitError(blockers.join(" "));
       return null;

@@ -3,7 +3,8 @@ import { enqueueManagerDecision, queueAuthorized, readQueue } from "@/lib/fullba
 import { buildManagerResubmission, contextForEdit } from "@/lib/manager-decision";
 import { applyMoveTimeLeftovers } from "@/lib/move-time";
 import { readMoveTimeLeftovers } from "@/lib/move-time-store";
-import { requiredDecisionFindingIds } from "@/lib/review";
+import { withRecordedDecisions } from "@/lib/recorded-decisions";
+import { overUtilizationSubmitError, requiredDecisionFindingIds } from "@/lib/review";
 import { SEED } from "@/lib/seed";
 import { recordAutoSignoffs } from "@/lib/signoff-store";
 import { notifySubmitWebhook } from "@/lib/submit-webhook";
@@ -32,9 +33,26 @@ export async function POST(request: Request) {
   if (!parsed.ok) return NextResponse.json({ ok: false, error: parsed.error }, { status: 400 });
   const reports = applyMoveTimeLeftovers(SEED, await readMoveTimeLeftovers());
   const now = new Date().toISOString();
+  const queued = await readQueue();
   const stored = await enqueueManagerDecision(
     parsed.value.findingId,
-    (failed) => buildManagerResubmission(failed, parsed.value.call, contextForEdit(reports, failed)),
+    (failed) => {
+      const built = buildManagerResubmission(failed, parsed.value.call, contextForEdit(reports, failed));
+      if (!built.ok) return built;
+      const previewBatch = {
+        id: "manager-preview",
+        submittedAt: now,
+        shopId: built.edit.shopId,
+        days: [built.edit.day],
+        edits: [built.edit],
+        decided: [{ findingId: built.edit.findingId, day: built.edit.day, shopId: built.edit.shopId }],
+      };
+      const scoped = reports.filter((report) => report.day === built.edit.day && report.shopId === built.edit.shopId);
+      const preview = withRecordedDecisions({}, [...queued, previewBatch], scoped);
+      const over = overUtilizationSubmitError(scoped, preview);
+      if (over) return { ok: false as const, error: over };
+      return built;
+    },
     now,
   );
   if (!stored.ok) return NextResponse.json({ ok: false, error: stored.error }, { status: stored.status });

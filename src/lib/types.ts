@@ -277,6 +277,12 @@ export interface Decision {
   shiftClockOut?: string;
   /** Real service-order end for a forgotten-clock-out flag, HH:MM. */
   soClockOut?: string;
+  /**
+   * Minutes this decision adds to SO hours.
+   * Extend-previous-Out rows store the previous order's Clock In as `start`, so
+   * end minus start is the whole row. The stored gap minutes belong here.
+   */
+  creditedMinutes?: number;
 }
 
 export interface Signoff {

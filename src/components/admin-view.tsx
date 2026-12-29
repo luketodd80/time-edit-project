@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { formatDoneAt, presetBounds, shopReviewHref, type AdminCell, type AdminPayload, type RangePreset, RANGE_PRESETS } from "@/lib/admin";
 import { formatDay, formatDayShort, todayInNewYork } from "@/lib/dates";
-import { formatPercent } from "@/lib/time";
+import { utilizationDisplay } from "@/lib/time";
+import { UtilizationValue } from "@/components/utilization-value";
 import type { UtilRollup } from "@/lib/utilization-history";
 
 const PRESET_LABELS: Record<RangePreset, string> = {
@@ -201,7 +202,7 @@ function Kpis({ data }: { data: AdminResponse }) {
     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
       <Kpi
         label="Company utilization"
-        value={data.kpis.hasUtilization ? `${formatPercent(data.kpis.before ?? 0)} → ${formatPercent(data.kpis.after ?? 0)}` : "No data"}
+        value={data.kpis.hasUtilization ? `${formatRollupPercent(data.utilization?.company ?? null, "before")} → ${formatRollupPercent(data.utilization?.company ?? null, "after")}` : "No data"}
         detail={data.kpis.hasUtilization ? `${formatDayShort(data.range.start)} – ${formatDayShort(data.range.end)}` : "no timesheets in this range"}
       />
       <Kpi
@@ -444,8 +445,8 @@ function RollupRow({
       <td className="px-2 py-2">{label}</td>
       <td className="px-2 py-2 text-right tabular-nums">{rollup.clockedHours.toFixed(1)}</td>
       <td className="px-2 py-2 text-right tabular-nums">{rollup.soHours.toFixed(1)}</td>
-      <td className="px-2 py-2 text-right tabular-nums">{rollup.before == null ? "—" : formatPercent(rollup.before)}</td>
-      <td className="px-2 py-2 text-right font-semibold tabular-nums">{rollup.after == null ? "—" : formatPercent(rollup.after)}</td>
+      <td className="px-2 py-2 text-right tabular-nums"><UtilizationValue soHours={rollup.soHours} clockedHours={rollup.clockedHours} /></td>
+      <td className="px-2 py-2 text-right font-semibold tabular-nums"><UtilizationValue soHours={rollup.soHours + rollup.addedMinutes / 60} clockedHours={rollup.clockedHours} /></td>
       <td className={`px-2 py-2 text-right tabular-nums ${rollup.changePoints != null && rollup.changePoints > 0 ? "text-green-700" : ""}`}>{formatPoints(rollup.changePoints)}</td>
       <td className="px-2 py-2 text-right tabular-nums">{Math.round(rollup.addedMinutes)}</td>
       <td className="px-2 py-2">
@@ -512,9 +513,9 @@ function Drawer({ cell, shopName, manager, onClose }: { cell: AdminCell; shopNam
               </div>
             ) : null}
             <div>
-              Utilization: <span className="font-medium">{rollup.before == null ? "—" : formatPercent(rollup.before)}</span>
+              Utilization: <span className="font-medium"><UtilizationValue soHours={rollup.soHours} clockedHours={rollup.clockedHours} /></span>
               {" → "}
-              <span className="font-medium">{rollup.after == null ? "—" : formatPercent(rollup.after)}</span>
+              <span className="font-medium"><UtilizationValue soHours={rollup.soHours + rollup.addedMinutes / 60} clockedHours={rollup.clockedHours} /></span>
               {` (${formatPoints(rollup.changePoints)}), ${Math.round(rollup.addedMinutes)} min picked up`}
             </div>
           </div>
@@ -584,6 +585,12 @@ function LineStatus({ status, decision }: { status: string | null; decision: str
   if (status === "pending") return <Pill tone="pending">pending</Pill>;
   if (decision === "Rejected") return <Pill tone="rejected">rejected</Pill>;
   return <Pill tone="none">{decision.toLowerCase()}</Pill>;
+}
+
+function formatRollupPercent(rollup: UtilRollup | null, side: "before" | "after"): string {
+  if (!rollup) return "—";
+  const soHours = side === "before" ? rollup.soHours : rollup.soHours + rollup.addedMinutes / 60;
+  return utilizationDisplay(soHours, rollup.clockedHours).text;
 }
 
 function Pill({ children, tone }: { children: ReactNode; tone: "applied" | "failed" | "pending" | "none" | "rejected" }) {

@@ -6,8 +6,11 @@ import { dayPunches } from "@/lib/day-punches";
 import { submissionToQueueRequest, suggestionsNeedingDecision, type FullbayEditBatch, type FullbayQueueEdit } from "@/lib/fullbay-edit-queue";
 import { timesheetToDayReports, type FullbayTimesheetRow } from "@/lib/fullbay-timesheet";
 import { withRecordedDecisions } from "@/lib/recorded-decisions";
+import { buildNonProEdit } from "@/lib/nonpro";
 import { buildPlan, buildSubmission, techTotals } from "@/lib/review";
 import { SEED } from "@/lib/seed";
+import { utilizationDisplay } from "@/lib/time";
+import { snapshotFromReports } from "@/lib/utilization-history";
 import type { DayReport, Decision, Finding } from "@/lib/types";
 
 const day = "2026-10-06";
@@ -245,6 +248,255 @@ describe("Columbus 2026-12-11 fresh browser", () => {
     assert.ok(mike.addedMinutes < 339);
   });
 });
+
+describe("over-100 utilization credits", () => {
+  const queue = JSON.parse(readFileSync(join(process.cwd(), "data", "fullbay-edit-queue.seed.json"), "utf8")) as { batches: FullbayEditBatch[] };
+
+  it("credits Clark’s extend-Out gap minutes instead of the whole previous row", () => {
+    const dayton = SEED.find((item) => item.day === "2026-12-28" && item.shopId === "dayton");
+    assert.ok(dayton);
+    const clark = dayton.technicians.find((tech) => tech.name === "Chris Clark");
+    assert.ok(clark);
+    const finding = dayton.findings.find((item) => item.id === "2026-12-28-dayton-chris-clark-13");
+    assert.ok(finding?.recommendation);
+    const batch: FullbayEditBatch = {
+      id: "f164de59-clark-extend",
+      submittedAt: "2026-12-29T12:00:00.000Z",
+      shopId: "dayton",
+      days: ["2026-12-28"],
+      edits: [
+        {
+          findingId: finding.id,
+          day: "2026-12-28",
+          shopId: "dayton",
+          shopName: "Dayton",
+          techName: "Chris Clark",
+          orderId: finding.recommendation.orderId,
+          work: finding.recommendation.work,
+          decision: "override",
+          newClockIn: "11:56",
+          newClockOut: "14:39",
+          minutes: 16,
+          status: "applied",
+          appliedAt: "2026-12-29T12:05:00.000Z",
+          applyNote: "Extended previous Out.",
+          managerDecision: true,
+          managerCall: { type: "extend_prev_out", time: "14:39" },
+        },
+      ],
+      decided: [{ findingId: finding.id, day: "2026-12-28", shopId: "dayton" }],
+    };
+    const decisions = withRecordedDecisions({}, [batch], [dayton]);
+    assert.equal(decisions[finding.id]?.creditedMinutes, 16);
+    const total = techTotals([dayton], decisions).find((tech) => tech.name === "Chris Clark");
+    assert.ok(total);
+    assert.equal(total.addedMinutes, 16);
+    assert.ok(total.addedMinutes < 163);
+  });
+
+  it("shows Clark 12/28 at 44 added minutes", () => {
+    const dayton = SEED.find((item) => item.day === "2026-12-28" && item.shopId === "dayton");
+    assert.ok(dayton);
+    const edits: FullbayQueueEdit[] = [
+      queuedClark("2026-12-28-dayton-chris-clark-05", 28, "08:50", "09:09", "D-92979"),
+      queuedClark("2026-12-28-dayton-chris-clark-13", 16, "11:56", "14:39", "D-93010", "override"),
+    ];
+    const batch: FullbayEditBatch = {
+      id: "clark-44",
+      submittedAt: "2026-12-29T12:00:00.000Z",
+      shopId: "dayton",
+      days: ["2026-12-28"],
+      edits,
+      decided: edits.map((edit) => ({ findingId: edit.findingId, day: edit.day, shopId: edit.shopId })),
+    };
+    const decisions = withRecordedDecisions({}, [batch], [dayton]);
+    const total = techTotals([dayton], decisions).find((tech) => tech.name === "Chris Clark");
+    assert.ok(total);
+    assert.equal(total.addedMinutes, 44);
+    const soAfter = total.baselineSoHours + total.addedMinutes / 60;
+    const shown = utilizationDisplay(soAfter, total.clockedHours);
+    assert.equal(shown.overLimit, false);
+    assert.ok((shown.displayRatio ?? 0) <= 1);
+    const currentHours = utilizationDisplay(clarkHours(dayton).soHours + 44 / 60, clarkHours(dayton).clockedHours);
+    assert.equal(shown.text, currentHours.text);
+  });
+
+  it("leaves failed Stoner 12/28 minutes out, matching 123 added minutes", () => {
+    const dayton = SEED.find((item) => item.day === "2026-12-28" && item.shopId === "dayton");
+    assert.ok(dayton);
+    const applied = [
+      queuedStoner("2026-12-28-dayton-andrew-stoner-04", 10, "08:19", "08:29", "D-92990", "applied"),
+      queuedStoner("2026-12-28-dayton-andrew-stoner-06", 33, "10:13", "10:46", "D-92277", "applied"),
+    ];
+    const nonPro02 = dayton.findings.find((item) => item.id === "2026-12-28-dayton-andrew-stoner-02");
+    const nonPro09 = dayton.findings.find((item) => item.id === "2026-12-28-dayton-andrew-stoner-09");
+    const nonPro11 = dayton.findings.find((item) => item.id === "2026-12-28-dayton-andrew-stoner-11");
+    assert.ok(nonPro02?.nonPro && nonPro09?.nonPro && nonPro11?.nonPro);
+    const built02 = buildNonProEdit(nonPro02, { kind: "accept", start: "", end: "", nonProEditType: "move_next_in" });
+    const built09 = buildNonProEdit(nonPro09, { kind: "accept", start: "", end: "", nonProEditType: nonPro09.nonPro.previous ? "extend_prev_out" : "move_next_in" });
+    assert.equal(built02.ok, true);
+    assert.equal(built09.ok, true);
+    if (!built02.ok || !built09.ok) return;
+    const edits: FullbayQueueEdit[] = [
+      ...applied,
+      {
+        findingId: nonPro02.id,
+        day: "2026-12-28",
+        shopId: "dayton",
+        shopName: "Dayton",
+        techName: "Andrew Stoner",
+        orderId: built02.payload.rows[0]?.orderId ?? "D-92277",
+        work: built02.payload.rows[0]?.work ?? "Non-Pro",
+        decision: "accept",
+        newClockIn: built02.payload.rows[0]?.newClockIn ?? nonPro02.start,
+        newClockOut: built02.payload.rows[0]?.newClockOut ?? nonPro02.end,
+        minutes: built02.minutes,
+        status: "applied",
+        appliedAt: "2026-12-29T12:05:00.000Z",
+        applyNote: null,
+        nonPro: built02.payload,
+      },
+      {
+        findingId: nonPro09.id,
+        day: "2026-12-28",
+        shopId: "dayton",
+        shopName: "Dayton",
+        techName: "Andrew Stoner",
+        orderId: built09.payload.rows[0]?.orderId ?? "D-92277",
+        work: built09.payload.rows[0]?.work ?? "Non-Pro",
+        decision: "accept",
+        newClockIn: built09.payload.rows[0]?.newClockIn ?? nonPro09.start,
+        newClockOut: built09.payload.rows[0]?.newClockOut ?? nonPro09.end,
+        minutes: built09.minutes,
+        status: "applied",
+        appliedAt: "2026-12-29T12:05:00.000Z",
+        applyNote: null,
+        nonPro: built09.payload,
+      },
+      {
+        findingId: nonPro11.id,
+        day: "2026-12-28",
+        shopId: "dayton",
+        shopName: "Dayton",
+        techName: "Andrew Stoner",
+        orderId: "Non-Pro",
+        work: "Attendance",
+        decision: "accept",
+        newClockIn: nonPro11.start,
+        newClockOut: nonPro11.end,
+        minutes: 25,
+        status: "failed",
+        appliedAt: null,
+        applyNote: "Clock out overlaps the next punch",
+        failedAt: "2026-12-29T12:06:00.000Z",
+      },
+    ];
+    const batch: FullbayEditBatch = {
+      id: "stoner-123",
+      submittedAt: "2026-12-29T12:00:00.000Z",
+      shopId: "dayton",
+      days: ["2026-12-28"],
+      edits,
+      decided: edits.map((edit) => ({ findingId: edit.findingId, day: edit.day, shopId: edit.shopId })),
+    };
+    const decisions = withRecordedDecisions({}, [batch], [dayton]);
+    const total = techTotals([dayton], decisions).find((tech) => tech.name === "Andrew Stoner");
+    assert.ok(total);
+    assert.equal(total.addedMinutes, 123);
+    assert.equal(decisions[nonPro11.id]?.kind, "reject");
+  });
+
+  it("matches admin added minutes for earlier extend-Out days", () => {
+    const cases = [
+      ["2026-12-17", "greenville", "Seth Wogoman"],
+      ["2026-12-18", "covington", "Oliver Todd"],
+      ["2026-12-18", "springfield", "Mike Wooten"],
+    ] as const;
+    const snap = snapshotFromReports(SEED, queue.batches);
+    for (const [day, shopId, name] of cases) {
+      const report = SEED.find((item) => item.day === day && item.shopId === shopId);
+      assert.ok(report);
+      const decisions = withRecordedDecisions({}, queue.batches, [report]);
+      const board = techTotals([report], decisions).find((tech) => tech.name === name);
+      const admin = snap.find((row) => row.day === day && row.shopId === shopId)?.techs.find((tech) => tech.name === name);
+      assert.ok(board && admin);
+      assert.equal(board.addedMinutes, admin.addedMinutes);
+    }
+  });
+
+  it("does not display utilization above 100.0% on loaded days", () => {
+    const decisions = withRecordedDecisions({}, queue.batches, SEED);
+    for (const report of SEED) {
+      for (const total of techTotals([report], decisions)) {
+        const shown = utilizationDisplay(total.baselineSoHours + total.addedMinutes / 60, total.clockedHours);
+        if (shown.overLimit) {
+          assert.equal(shown.text, "Over 100%: data error");
+          continue;
+        }
+        if (shown.displayRatio != null) assert.ok(shown.displayRatio <= 1);
+        if (shown.text.endsWith("%")) assert.ok(Number(shown.text.replace("%", "")) <= 100);
+      }
+    }
+  });
+});
+
+function clarkHours(report: DayReport) {
+  const tech = report.technicians.find((item) => item.name === "Chris Clark");
+  assert.ok(tech);
+  return tech;
+}
+
+function queuedClark(
+  findingId: string,
+  minutes: number,
+  newClockIn: string,
+  newClockOut: string,
+  orderId: string,
+  decision: "accept" | "override" = "accept",
+): FullbayQueueEdit {
+  return {
+    findingId,
+    day: "2026-12-28",
+    shopId: "dayton",
+    shopName: "Dayton",
+    techName: "Chris Clark",
+    orderId,
+    work: "Work",
+    decision,
+    newClockIn,
+    newClockOut,
+    minutes,
+    status: "applied",
+    appliedAt: "2026-12-29T12:05:00.000Z",
+    applyNote: null,
+  };
+}
+
+function queuedStoner(
+  findingId: string,
+  minutes: number,
+  newClockIn: string,
+  newClockOut: string,
+  orderId: string,
+  status: FullbayQueueEdit["status"],
+): FullbayQueueEdit {
+  return {
+    findingId,
+    day: "2026-12-28",
+    shopId: "dayton",
+    shopName: "Dayton",
+    techName: "Andrew Stoner",
+    orderId,
+    work: "Work",
+    decision: "accept",
+    newClockIn,
+    newClockOut,
+    minutes,
+    status,
+    appliedAt: status === "applied" ? "2026-12-29T12:05:00.000Z" : null,
+    applyNote: null,
+  };
+}
 
 function sampleRow(overrides: Partial<FullbayTimesheetRow> & Pick<FullbayTimesheetRow, "employee">): FullbayTimesheetRow {
   return {
