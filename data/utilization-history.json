@@ -12293,6 +12293,55 @@
       ]
     },
     {
+      "day": "2026-12-19",
+      "shopId": "covington",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "dane-shelton",
+          "name": "Dane Shelton",
+          "clockedHours": 6.67,
+          "soHours": 6.65,
+          "addedMinutes": 0
+        },
+        {
+          "id": "kody-peters",
+          "name": "Kody Peters",
+          "clockedHours": 7.11,
+          "soHours": 6.63,
+          "addedMinutes": 0
+        },
+        {
+          "id": "nathaniel-graf",
+          "name": "Nathaniel Graf",
+          "clockedHours": 5.55,
+          "soHours": 5.54,
+          "addedMinutes": 0
+        }
+      ]
+    },
+    {
+      "day": "2026-12-19",
+      "shopId": "greenville",
+      "queueCovered": false,
+      "techs": [
+        {
+          "id": "gage-wills",
+          "name": "Gage Wills",
+          "clockedHours": 2.77,
+          "soHours": 2.75,
+          "addedMinutes": 0
+        },
+        {
+          "id": "jack-eversole",
+          "name": "Jack Eversole",
+          "clockedHours": 2.66,
+          "soHours": 2.41,
+          "addedMinutes": 0
+        }
+      ]
+    },
+    {
       "day": "2026-12-22",
       "shopId": "columbus",
       "queueCovered": true,
