@@ -71,6 +71,7 @@ import { FRIDAY_DECEMBER_18_DETAILS_CSV } from "@/lib/friday-december-18-details
 import { TUESDAY_DECEMBER_22_DETAILS_CSV } from "@/lib/tuesday-december-22-details-csv";
 import { WEDNESDAY_DECEMBER_23_DETAILS_CSV } from "@/lib/wednesday-december-23-details-csv";
 import { THURSDAY_DECEMBER_24_DETAILS_CSV } from "@/lib/thursday-december-24-details-csv";
+import { MONDAY_DECEMBER_28_DETAILS_CSV } from "@/lib/monday-december-28-details-csv";
 
 export { FOREMEN, isForeman, isForemanFindingId };
 
@@ -1402,3 +1403,4 @@ export const DECEMBER_18_REPORTS = timesheetToDayReports(parseDetailsListCsv(FRI
 export const DECEMBER_22_REPORTS = timesheetToDayReports(parseDetailsListCsv(TUESDAY_DECEMBER_22_DETAILS_CSV, "2026-12-22"));
 export const DECEMBER_23_REPORTS = timesheetToDayReports(parseDetailsListCsv(WEDNESDAY_DECEMBER_23_DETAILS_CSV, "2026-12-23"));
 export const DECEMBER_24_REPORTS = timesheetToDayReports(parseDetailsListCsv(THURSDAY_DECEMBER_24_DETAILS_CSV, "2026-12-24"));
+export const DECEMBER_28_REPORTS = timesheetToDayReports(parseDetailsListCsv(MONDAY_DECEMBER_28_DETAILS_CSV, "2026-12-28"));
