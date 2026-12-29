@@ -13065,7 +13065,7 @@
     {
       "day": "2026-12-28",
       "shopId": "columbus",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "derek-roby",
@@ -13086,28 +13086,28 @@
           "name": "Stephen Hill",
           "clockedHours": 9.67,
           "soHours": 9.62,
-          "addedMinutes": 0
+          "addedMinutes": 2
         }
       ]
     },
     {
       "day": "2026-12-28",
       "shopId": "covington",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "anthony-montgomery",
           "name": "Anthony Montgomery",
           "clockedHours": 9.21,
           "soHours": 9.14,
-          "addedMinutes": 0
+          "addedMinutes": 2
         },
         {
           "id": "cline-wirick",
           "name": "Cline Wirick",
           "clockedHours": 8.94,
           "soHours": 8.92,
-          "addedMinutes": 0
+          "addedMinutes": 1
         },
         {
           "id": "dane-shelton",
@@ -13128,35 +13128,35 @@
           "name": "Matthew Brookey",
           "clockedHours": 9.19,
           "soHours": 8.8,
-          "addedMinutes": 0
+          "addedMinutes": 22
         },
         {
           "id": "nathaniel-graf",
           "name": "Nathaniel Graf",
           "clockedHours": 9.11,
           "soHours": 9.07,
-          "addedMinutes": 0
+          "addedMinutes": 2
         },
         {
           "id": "oliver-todd",
           "name": "Oliver Todd",
           "clockedHours": 8.9,
           "soHours": 7.5,
-          "addedMinutes": 0
+          "addedMinutes": 16
         }
       ]
     },
     {
       "day": "2026-12-28",
       "shopId": "dayton",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "andrew-stoner",
           "name": "Andrew Stoner",
           "clockedHours": 9.73,
           "soHours": 6.65,
-          "addedMinutes": 0
+          "addedMinutes": 123
         },
         {
           "id": "brayden-mapp",
@@ -13170,7 +13170,7 @@
           "name": "Chris Clark",
           "clockedHours": 7.14,
           "soHours": 5.81,
-          "addedMinutes": 0
+          "addedMinutes": 44
         },
         {
           "id": "colby-purvis",
@@ -13191,7 +13191,7 @@
           "name": "Jeff Haney",
           "clockedHours": 8.36,
           "soHours": 6.7,
-          "addedMinutes": 0
+          "addedMinutes": 79
         },
         {
           "id": "parker-helton",
@@ -13268,21 +13268,21 @@
     {
       "day": "2026-12-28",
       "shopId": "springfield",
-      "queueCovered": false,
+      "queueCovered": true,
       "techs": [
         {
           "id": "chris-queary",
           "name": "Chris Queary",
           "clockedHours": 10.07,
           "soHours": 9.8,
-          "addedMinutes": 0
+          "addedMinutes": 16
         },
         {
           "id": "mike-wooten",
           "name": "Mike Wooten",
           "clockedHours": 9.45,
           "soHours": 9.39,
-          "addedMinutes": 0
+          "addedMinutes": 4
         }
       ]
     }
