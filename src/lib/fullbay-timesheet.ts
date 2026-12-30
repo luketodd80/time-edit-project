@@ -74,6 +74,7 @@ import { TUESDAY_DECEMBER_22_DETAILS_CSV } from "@/lib/tuesday-december-22-detai
 import { WEDNESDAY_DECEMBER_23_DETAILS_CSV } from "@/lib/wednesday-december-23-details-csv";
 import { THURSDAY_DECEMBER_24_DETAILS_CSV } from "@/lib/thursday-december-24-details-csv";
 import { MONDAY_DECEMBER_28_DETAILS_CSV } from "@/lib/monday-december-28-details-csv";
+import { TUESDAY_DECEMBER_29_DETAILS_CSV } from "@/lib/tuesday-december-29-details-csv";
 
 export { FOREMEN, isForeman, isForemanFindingId };
 
@@ -1351,7 +1352,7 @@ export function timesheetToDayReports(file: FullbayTimesheetFile): DayReport[] {
   return reports;
 }
 
-/** October 2 through December 28 use the Details List download (Clock In Comment). Sundays October 18, October 25, November 1, November 8, November 15, November 22, November 29, December 6, December 13, and December 20 are closed. */
+/** October 2 through December 29 use the Details List download (Clock In Comment). Sundays October 18, October 25, November 1, November 8, November 15, November 22, November 29, December 6, December 13, and December 20 are closed. */
 export const OCTOBER_2_REPORTS = timesheetToDayReports(parseDetailsListCsv(FRIDAY_DETAILS_CSV, "2026-10-02"));
 export const OCTOBER_3_REPORTS = timesheetToDayReports(parseDetailsListCsv(SATURDAY_DETAILS_CSV, "2026-10-03"));
 export const OCTOBER_5_REPORTS = timesheetToDayReports(parseDetailsListCsv(MONDAY_DETAILS_CSV, "2026-10-05"));
@@ -1422,3 +1423,4 @@ export const DECEMBER_22_REPORTS = timesheetToDayReports(parseDetailsListCsv(TUE
 export const DECEMBER_23_REPORTS = timesheetToDayReports(parseDetailsListCsv(WEDNESDAY_DECEMBER_23_DETAILS_CSV, "2026-12-23"));
 export const DECEMBER_24_REPORTS = timesheetToDayReports(parseDetailsListCsv(THURSDAY_DECEMBER_24_DETAILS_CSV, "2026-12-24"));
 export const DECEMBER_28_REPORTS = timesheetToDayReports(parseDetailsListCsv(MONDAY_DECEMBER_28_DETAILS_CSV, "2026-12-28"));
+export const DECEMBER_29_REPORTS = timesheetToDayReports(parseDetailsListCsv(TUESDAY_DECEMBER_29_DETAILS_CSV, "2026-12-29"));
