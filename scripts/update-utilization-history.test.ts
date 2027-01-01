@@ -97,6 +97,7 @@ describe("history update", () => {
       assert.ok(afterDays.includes("2026-12-28"));
       assert.ok(afterDays.includes("2026-12-29"));
       assert.ok(afterDays.includes("2026-12-30"));
+      assert.ok(afterDays.includes("2026-12-31"));
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }
